@@ -73,7 +73,7 @@ interface ShotState {
 }
 
 const POLL_MS = 8_000;
-const CLOSE_SIZES: ShotSpec["shotSize"][] = ["close", "medium_close", "extreme_close", "medium"];
+const CLOSE_SIZES: ShotSpec["shotSize"][] = ["close", "medium_close", "extreme_close"];
 
 function h(text: string): string {
   return crypto.createHash("sha1").update(text).digest("hex").slice(0, 12);
@@ -489,7 +489,7 @@ async function stepPost(c: Ctx): Promise<JobOutcome | null> {
   let finalId = chosen.assetId;
   const spec = c.shot.spec;
   const speakers = new Set(spec.dialogue.map((d) => d.characterKey));
-  const eligible = !c.state.nativeDialogue && dialogueIds.length > 0 && dialogueIds.length === spec.dialogue.length && speakers.size === 1 && CLOSE_SIZES.includes(spec.shotSize) && spec.characters.length > 0;
+  const eligible = !c.state.nativeDialogue && dialogueIds.length > 0 && dialogueIds.length === spec.dialogue.length && speakers.size === 1 && CLOSE_SIZES.includes(spec.shotSize) && spec.characters.includes([...speakers][0]!);
   if (eligible && !c.state.lipsyncDone) {
     if (!c.state.lipsyncGen) {
       const lip = await routeAudio(c.prod, "lipsync");

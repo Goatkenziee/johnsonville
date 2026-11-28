@@ -134,7 +134,7 @@ describe("director: one-shot production", () => {
       if (s.spec.dialogue.length) expect(s.dialogueAssetIds.length).toBe(s.spec.dialogue.length);
     }
     // Close single-speaker dialogue shots get a lipsync pass.
-    const close = shots.find((s) => s.spec.dialogue.length && ["close", "medium_close", "extreme_close", "medium"].includes(s.spec.shotSize));
+    const close = shots.find((s) => s.spec.dialogue.length && ["close", "medium_close", "extreme_close"].includes(s.spec.shotSize));
     if (close) expect(close.finalAssetId).not.toBe(close.clipAssetId);
     // Continuity chaining: a continuous shot starts from the previous shot's last frame.
     const chained = shots.find((s) => s.spec.continuity.fromPreviousShot);
