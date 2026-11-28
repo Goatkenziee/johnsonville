@@ -26,6 +26,7 @@ let store: typeof import("@/server/director/store");
 let db: typeof import("@/server/db").db;
 let schema: typeof import("@/server/db/schema");
 let worker: WorkerHandle;
+let oneShotId = "";
 
 /** Audio / lipsync models for kinds the catalog may not define yet (served by the mock provider). */
 async function ensureTestModels(): Promise<void> {
@@ -102,6 +103,7 @@ describe("director: one-shot production", () => {
       }),
     );
     expect(prod.status).toBe("planning");
+    oneShotId = prod.id;
     const done = await waitForProduction(prod.id, ["completed"], 170_000);
 
     expect(done.bible).toBeTruthy();
@@ -167,6 +169,55 @@ describe("director: one-shot production", () => {
     // Not visible to others while private.
     expect(await director.getProductionState(prod.id, "usr_someone_else")).toBeNull();
   }, 180_000);
+});
+
+describe("director: director's cut", () => {
+  it("regenerates a shot of a published episode and re-cuts the existing timeline", async () => {
+    expect(oneShotId).toBeTruthy();
+    const ep = (await store.listEpisodes(oneShotId))[0]!;
+    const shots = await store.listShots(ep.id);
+    const target = shots[shots.length - 1]!;
+    const { getTimelineById } = await import("@/server/editor");
+    const before = await getTimelineById(ep.timelineId!);
+    await director.regenerateShot(target.id, USER, { videoPrompt: "The same moment, but the camera slowly cranes up" });
+    expect((await store.loadShot(target.id))?.status).toBe("pending");
+    await waitForProduction(oneShotId, ["completed"], 120_000);
+    const shot = await store.loadShot(target.id);
+    expect(shot?.status).toBe("ready");
+    expect(shot?.finalAssetId).not.toBe(target.finalAssetId);
+    expect(shot?.spec.videoPrompt).toContain("cranes up");
+    const after = await getTimelineById(ep.timelineId!);
+    expect(after!.version).toBeGreaterThan(before!.version);
+    const clip = after!.data.tracks.find((t) => t.id === "video")!.clips.find((c) => c.shotId === target.id);
+    expect(clip && clip.type === "video" ? clip.assetId : null).toBe(shot?.finalAssetId);
+    const epAfter = (await store.listEpisodes(oneShotId))[0]!;
+    expect(epAfter.status).toBe("published");
+    expect(epAfter.renderAssetId).not.toBe(ep.renderAssetId);
+  }, 150_000);
+});
+
+describe("director: approval checkpoints", () => {
+  it("waits for bible approval, applies edits, then continues", async () => {
+    const { createProductionSchema } = await import("@/lib/director/schema");
+    const prod = await director.createProduction(
+      USER,
+      createProductionSchema.parse({
+        prompt: "A tiny robot gardener on a space station",
+        targetEpisodeSeconds: 10,
+        settings: { ...baseSettings, checkpoints: { approveBible: true, approveStoryboard: false, approveCut: false } },
+      }),
+    );
+    const waiting = await waitForProduction(prod.id, ["awaiting_approval"], 60_000);
+    expect(waiting.pendingApproval).toBe("bible");
+    await expect(director.approveCheckpoint(prod.id, USER, "cut")).rejects.toMatchObject({ status: 409 });
+    await director.approveCheckpoint(prod.id, USER, "bible", { title: "Sprout" });
+    const after = await store.loadProduction(prod.id);
+    expect(after?.pendingApproval).toBeNull();
+    expect(after?.bible?.title).toBe("Sprout");
+    await waitUntil(async () => !!(await store.loadProduction(prod.id))?.castMap && Object.keys((await store.loadProduction(prod.id))!.castMap).length > 0, 60_000, "casting after approval");
+    await director.stopProduction(prod.id, USER);
+    expect((await store.loadProduction(prod.id))?.status).toBe("stopped");
+  }, 120_000);
 });
 
 describe("director: series with steering", () => {

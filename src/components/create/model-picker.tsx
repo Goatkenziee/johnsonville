@@ -30,7 +30,7 @@ export function ModelPill({
       {...props}
     >
       <LensDot seed={model?.vendor} size={compact ? 18 : 22} />
-      <span className="max-w-[16ch] truncate">{name}</span>
+      <span className="max-w-[20ch] truncate">{name}</span>
       <ChevronDown className="!size-3.5 text-muted" aria-hidden />
     </TokenPill>
   );
