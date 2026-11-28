@@ -48,17 +48,21 @@ export async function updateProduction(id: string, patch: ProductionPatch): Prom
   return row ?? null;
 }
 
-/** Set status (+ message) unless the production was stopped / completed meanwhile. */
+/**
+ * Set status (+ message) unless the production is finished (stopped / completed / failed)
+ * or — for anything but another pause — paused by the user meanwhile.
+ */
 export async function setProductionStatus(
   id: string,
   status: ProductionRow["status"],
   statusMessage: string | null,
   extra: ProductionPatch = {},
 ): Promise<ProductionRow | null> {
+  const blocked: ProductionRow["status"][] = status === "paused" ? ["stopped", "completed", "failed"] : ["stopped", "completed", "failed", "paused"];
   const [row] = await db
     .update(productions)
     .set({ status, statusMessage, ...extra, updatedAt: sql`now()` })
-    .where(and(eq(productions.id, id), notInArray(productions.status, ["stopped", "completed"])))
+    .where(and(eq(productions.id, id), notInArray(productions.status, blocked)))
     .returning();
   if (row) {
     publish({

@@ -51,6 +51,8 @@ export interface MapResult {
   body: Record<string, unknown>;
   /** Endpoint override (e.g. Veo image-to-video with an end frame → first-last-frame). */
   endpoint?: string;
+  /** Keys whose empty values ("" / []) must be sent anyway. */
+  keep?: string[];
 }
 
 export type Mapper = (c: MapCtx) => MapResult;
@@ -122,9 +124,9 @@ export function buildMapCtx(req: ProviderRequest, media: MediaUrls): MapCtx {
 }
 
 /** Merge mapper output with route static params and user passthrough (`params.extra`). */
-export function finalizeBody(c: MapCtx, mapped: Record<string, unknown>): Record<string, unknown> {
+export function finalizeBody(c: MapCtx, mapped: Record<string, unknown>, keep: string[] = []): Record<string, unknown> {
   const extra = Object.fromEntries(Object.entries(c.params.extra ?? {}).filter(([k]) => !k.startsWith("_")));
-  return compact({ ...mapped, ...(c.route.params ?? {}), ...extra });
+  return compact({ ...mapped, ...(c.route.params ?? {}), ...extra }, keep);
 }
 
 /** Drop undefined / null values, empty strings and empty arrays (many schemas reject them). */
@@ -258,4 +260,32 @@ export function qualityLevel(c: MapCtx, fallback: "low" | "medium" | "high" = "h
 /** Text to speak / sing (params.text first, prompt otherwise). */
 export function speechText(c: MapCtx): string {
   return need((c.params.text ?? c.prompt ?? "").trim() || undefined, "text to speak");
+}
+
+/**
+ * Resolve inputs (each distinct asset once), run the route's mapper and finalize the body.
+ * Shared by every provider adapter that uses table-driven mappers.
+ */
+export async function buildMappedRequest(
+  req: ProviderRequest,
+  mappers: Record<string, Mapper>,
+  toUrl: (input: ResolvedInput) => Promise<string>,
+  providerLabel: string,
+): Promise<{ endpoint: string; body: Record<string, unknown> }> {
+  const mapperName = req.route.mapper;
+  const mapper = mapperName ? mappers[mapperName] : undefined;
+  if (!mapper) throw new ProviderError(`No ${providerLabel} request mapper "${mapperName ?? "(none)"}" for ${req.model.id}`, false);
+  const cache = new Map<string, Promise<string>>();
+  const media = await collectMedia(req.inputs, (input) => {
+    const k = `${input.assetId}:${input.localPath}`;
+    let p = cache.get(k);
+    if (!p) {
+      p = toUrl(input);
+      cache.set(k, p);
+    }
+    return p;
+  });
+  const c = buildMapCtx(req, media);
+  const mapped = mapper(c);
+  return { endpoint: mapped.endpoint ?? req.route.endpoint, body: finalizeBody(c, mapped.body, mapped.keep) };
 }

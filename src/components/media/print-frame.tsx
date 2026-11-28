@@ -34,6 +34,8 @@ export interface PrintFrameProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   /** Overlay slot (hover tools). */
   overlay?: React.ReactNode;
   grain?: boolean;
+  /** Replace the built-in failure line ("Failed the check / Not billed"); `false` hides it. */
+  ngMessage?: React.ReactNode | false;
 }
 
 export function edgePrint(parts: Array<string | number | null | undefined>): string {
@@ -54,6 +56,7 @@ export function PrintFrame({
   autoPlay = false,
   overlay,
   grain = true,
+  ngMessage,
   className,
   style,
   onMouseEnter,
@@ -130,7 +133,9 @@ export function PrintFrame({
           {badge}
         </div>
       ) : null}
-      {state === "ng" ? (
+      {state === "ng" && ngMessage !== undefined ? (
+        ngMessage || null
+      ) : state === "ng" ? (
         <div className="absolute inset-x-2.5 bottom-2.5 z-[6] text-xs font-semibold">
           <span className="text-fg">Failed the check</span>
           <span className="ml-2 text-muted">Not billed</span>
