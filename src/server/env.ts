@@ -91,8 +91,32 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
+/**
+ * Platform conveniences: Render / Railway inject their own variable names. Map them onto
+ * ours when ours are unset so deploys work with zero manual wiring.
+ */
+function withPlatformDefaults(src: NodeJS.ProcessEnv): Record<string, string | undefined> {
+  const e: Record<string, string | undefined> = { ...src };
+  const set = (key: string, value: string | undefined) => {
+    if (!e[key] && value) e[key] = value;
+  };
+  set("APP_URL", e.RENDER_EXTERNAL_URL);
+  set("APP_URL", e.RAILWAY_PUBLIC_DOMAIN ? `https://${e.RAILWAY_PUBLIC_DOMAIN}` : undefined);
+  // Railway Storage Buckets / any AWS-style S3 credentials.
+  set("S3_BUCKET", e.AWS_S3_BUCKET_NAME ?? e.AWS_BUCKET_NAME);
+  set("S3_ENDPOINT", e.AWS_ENDPOINT_URL_S3 ?? e.AWS_ENDPOINT_URL);
+  set("S3_ACCESS_KEY_ID", e.AWS_ACCESS_KEY_ID);
+  set("S3_SECRET_ACCESS_KEY", e.AWS_SECRET_ACCESS_KEY);
+  set("S3_REGION", e.AWS_DEFAULT_REGION ?? e.AWS_REGION);
+  if (!e.S3_FORCE_PATH_STYLE && (e.AWS_S3_URL_STYLE === "path" || e.AWS_S3_ADDRESSING_STYLE === "path")) {
+    e.S3_FORCE_PATH_STYLE = "true";
+  }
+  if (!e.STORAGE_DRIVER && e.S3_BUCKET) e.STORAGE_DRIVER = "s3";
+  return e;
+}
+
 function load(): Env {
-  const parsed = schema.safeParse(process.env);
+  const parsed = schema.safeParse(withPlatformDefaults(process.env));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid environment configuration: ${issues}`);
