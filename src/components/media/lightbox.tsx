@@ -39,8 +39,13 @@ export function MediaLightbox({
   const cur = items[index];
   const o = cur?.output ?? null;
   const g = cur?.gen;
-  const [kept, setKept] = React.useState(false);
-  React.useEffect(() => setKept((g?.likesCount ?? 0) > 0), [g?.id, g?.likesCount]);
+  const keptKey = `${g?.id}:${g?.likesCount}`;
+  const [kept, setKept] = React.useState((g?.likesCount ?? 0) > 0);
+  const [seenKey, setSeenKey] = React.useState(keptKey);
+  if (seenKey !== keptKey) {
+    setSeenKey(keptKey);
+    setKept((g?.likesCount ?? 0) > 0);
+  }
 
   const step = React.useCallback(
     (d: 1 | -1) => {

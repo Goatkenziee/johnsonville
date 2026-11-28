@@ -228,17 +228,17 @@ export function useComposer(init: ComposerInit): UseComposer {
   );
   const model = React.useMemo(() => models.find((m) => m.id === state.modelId) ?? null, [models, state.modelId]);
 
-  // Pick (or repair) the model once the catalog arrives or the mode changes.
-  React.useEffect(() => {
-    if (!modeModels.length) return;
+  // Pick (or repair) the model once the catalog arrives or the mode changes
+  // (adjusting state during render: converges in one extra render, no effect cascade).
+  if (modeModels.length) {
     const current = modeModels.find((m) => m.id === state.modelId);
-    if (current) {
-      if (state.durationSec == null && state.modality === "video") setState((s) => fitToModel(s, current));
-      return;
+    if (!current) {
+      const best = [...modeModels].sort((a, b) => b.quality - a.quality || b.speed - a.speed)[0]!;
+      setState(fitToModel(state, best));
+    } else if (state.durationSec == null && state.modality === "video") {
+      setState(fitToModel(state, current));
     }
-    const best = [...modeModels].sort((a, b) => b.quality - a.quality || b.speed - a.speed)[0]!;
-    setState((s) => fitToModel(s, best));
-  }, [modeModels, state.modelId, state.durationSec, state.modality]);
+  }
 
   const set = React.useCallback((patch: Partial<ComposerState>) => setState((s) => ({ ...s, ...patch })), []);
   const load = React.useCallback(

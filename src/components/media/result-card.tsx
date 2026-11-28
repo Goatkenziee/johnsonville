@@ -116,20 +116,19 @@ export function GenerationGroup({ group, children, className, id }: { group: Gen
 
 /** Smooth progress from live events (the list query refreshes less often than progress ticks). */
 function useLiveProgress(g: GenerationDTO): number {
-  const [p, setP] = React.useState(g.progress);
-  React.useEffect(() => setP((cur) => Math.max(cur, g.progress)), [g.progress]);
+  const [live, setLive] = React.useState(0);
   const id = g.id;
   const active = g.status === "queued" || g.status === "running";
   const onEvent = React.useCallback(
     (e: LiveEvent) => {
       if (!active || e.type !== "generation.updated" || e.id !== id) return;
       const v = e.data?.progress;
-      if (typeof v === "number") setP((cur) => Math.max(cur, v));
+      if (typeof v === "number") setLive((cur) => Math.max(cur, v));
     },
     [id, active],
   );
   useLiveEvent(onEvent);
-  return p;
+  return Math.max(g.progress, live);
 }
 
 function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
@@ -165,7 +164,11 @@ export function ResultCard({ item, label, actions, onOpen, onRemix, className, a
   const progress = useLiveProgress(g);
   const state = printStateFor(g.status);
   const [kept, setKept] = React.useState(g.likesCount > 0);
-  React.useEffect(() => setKept(g.likesCount > 0), [g.likesCount]);
+  const [seenLikes, setSeenLikes] = React.useState(g.likesCount);
+  if (seenLikes !== g.likesCount) {
+    setSeenLikes(g.likesCount);
+    setKept(g.likesCount > 0);
+  }
   const isVideo = o ? o.kind === "video" : g.kind.includes("video") || g.kind === "lipsync";
   const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   const done = state === "printed" && !!o;

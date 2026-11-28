@@ -17,6 +17,8 @@ export async function signOutAndLeave() {
   try {
     await authClient.signOut();
   } finally {
+    // Full reload on purpose: clears every cached query from the signed-in session.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/");
   }
 }

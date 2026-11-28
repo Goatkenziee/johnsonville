@@ -208,7 +208,6 @@ export const ScriptBox = React.forwardRef<HTMLTextAreaElement, ScriptBoxProps>(f
           aria-invalid={over || undefined}
           aria-autocomplete={cast.length ? "list" : undefined}
           aria-controls={query && options.length ? listId : undefined}
-          aria-expanded={query ? options.length > 0 : undefined}
           aria-activedescendant={query && options[active] ? `${listId}-${options[active]!.id}` : undefined}
           rows={compact ? 2 : minRows}
           value={value}
