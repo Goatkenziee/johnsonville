@@ -83,6 +83,7 @@ beforeAll(async () => {
   ff(["-f", "lavfi", "-i", "testsrc2=s=1024x768:r=1:d=1", "-frames:v", "1", f("still.png")]);
   ff(["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=14", "-f", "lavfi", "-i", tone(440, 0.2, 14), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest", f("ep2.mp4")]);
   ff(["-f", "lavfi", "-i", "color=c=red:s=320x180:r=24:d=1", "-c:v", "libx264", "-preset", "ultrafast", f("private.mp4")]);
+  ff(["-f", "lavfi", "-i", "testsrc2=s=320x180:r=24:d=2", "-f", "lavfi", "-i", tone(300, 0.2, 3), "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", f("longaudio.mp4")]);
 
   dbm = await import("@/server/db");
   await dbm.ensureMigrated();
@@ -106,6 +107,7 @@ beforeAll(async () => {
     ["still", "still.png", "image", "image/png", OWNER],
     ["ep2", "ep2.mp4", "video", "video/mp4", OWNER],
     ["private", "private.mp4", "video", "video/mp4", OTHER],
+    ["longaudio", "longaudio.mp4", "video", "video/mp4", OWNER],
   ];
   for (const [key, file, kind, mime, owner] of fixtures) {
     const row = await assets.createAssetFromFile(f(file), { userId: owner, kind, mime, source: "upload", processNow: true });
@@ -115,6 +117,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await dbm?.closeDb();
+  // Don't leak this file's boot shim / storage singleton (bound to DATA_DIR) if isolation is off.
+  const g = globalThis as { __everreelBoot?: unknown; __everreelStorage?: unknown };
+  delete g.__everreelBoot;
+  delete g.__everreelStorage;
   fs.rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
@@ -225,6 +231,10 @@ describe("renderTimeline (FFmpeg end to end)", () => {
     expect(Number(v.nb_read_frames)).toBe(144);
     expect(a).toMatchObject({ codec_name: "aac", sample_rate: "48000" });
     expect(Number(info.format.duration)).toBeCloseTo(6, 1);
+    const { probeFile } = await import("@/server/media");
+    const probed = await probeFile(file);
+    expect(probed).toMatchObject({ kind: "video", hasVideo: true, hasAudio: true, width: 854, height: 480, codec: "h264" });
+    expect(Math.abs((probed.durationMs ?? 0) - 6000)).toBeLessThan(60);
 
     // Music (220 Hz) ducks while the dialogue line (1 kHz, 2.5–4.0 s) plays.
     const lowBand = "lowpass=f=400,lowpass=f=400,lowpass=f=400";
@@ -268,6 +278,43 @@ describe("renderTimeline (FFmpeg end to end)", () => {
     expect(Number(info.format.duration)).toBeCloseTo(5.6, 1);
   });
 
+  it("renders an audio-only timeline over the background with a title", async () => {
+    const timeline = tlSchema.timelineSchema.parse({
+      width: 1280,
+      height: 720,
+      fps: 30,
+      background: "#202840",
+      tracks: [
+        { id: "a", type: "audio", name: "VO", clips: [{ id: "L", type: "audio", assetId: ids.line, startMs: 250, outMs: 1500, role: "voiceover" }] },
+        { id: "t", type: "text", name: "Card", clips: [{ id: "T", type: "text", startMs: 0, endMs: 2000, text: "Chapter One", style: "chapter" }] },
+      ],
+    });
+    const out = await editor.renderTimeline({ userId: OWNER, timeline, settings: tlSchema.renderSettingsSchema.parse({ preview: true }) });
+    expect(out.durationMs).toBe(2000);
+    const info = probe(await localPath(out.outputAssetId), true);
+    expect(Number(info.streams.find((s) => s.codec_type === "video")!.nb_read_frames)).toBe(60);
+    expect(info.streams.some((s) => s.codec_type === "audio")).toBe(true);
+  });
+
+  it("survives trims past the end of the media (held frame, silent audio)", async () => {
+    const timeline = tlSchema.timelineSchema.parse({
+      width: 640,
+      height: 360,
+      fps: 24,
+      tracks: [
+        // longaudio.mp4: 2 s of video in a 3 s container; the clip claims 2.8 s of it.
+        { id: "v1", type: "video", name: "V1", clips: [{ id: "X", type: "video", assetId: ids.longaudio, startMs: 0, inMs: 0, outMs: 2800 }] },
+        // The overlay splits X, so its last piece starts at source 2.4 s: past the video stream.
+        { id: "v2", type: "video", name: "V2", clips: [{ id: "O", type: "video", assetId: ids.a, startMs: 1000, inMs: 0, outMs: 1400 }] },
+        { id: "a", type: "audio", name: "A", clips: [{ id: "late", type: "audio", assetId: ids.line, startMs: 0, inMs: 5000, outMs: 6000 }] },
+      ],
+    });
+    const out = await editor.renderTimeline({ userId: OWNER, timeline, settings: tlSchema.renderSettingsSchema.parse({ preview: true }) });
+    const info = probe(await localPath(out.outputAssetId), true);
+    expect(Number(info.streams.find((s) => s.codec_type === "video")!.nb_read_frames)).toBe(68);
+    expect(info.streams.some((s) => s.codec_type === "audio")).toBe(true);
+  });
+
   it("refuses media the user can't access", async () => {
     const timeline = tlSchema.timelineSchema.parse({
       width: 320,
@@ -298,6 +345,12 @@ describe("timelines + render job", () => {
       tracks: [{ id: "v", type: "video", name: "V", clips: [{ id: "x", type: "video", assetId: ids.private, startMs: 0, outMs: 500 }] }],
     });
     await expect(editor.createTimeline(OWNER, foreign)).rejects.toMatchObject({ status: 403 });
+    const endless = tlSchema.timelineSchema.parse({
+      width: 320,
+      height: 180,
+      tracks: [{ id: "s", type: "subtitle", name: "S", clips: [{ id: "x", type: "subtitle", startMs: 0, endMs: 5 * 3600_000, text: "…" }] }],
+    });
+    await expect(editor.createTimeline(OWNER, endless)).rejects.toMatchObject({ status: 400 });
 
     const dto = await editor.toTimelineDTO(v2);
     expect(Object.keys(dto.assets).sort()).toEqual([ids.a, ids.b, ids.c, ids.still].sort());

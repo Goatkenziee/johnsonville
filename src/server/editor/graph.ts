@@ -223,6 +223,27 @@ export function visualClipDurationMs(clip: VisualClip): number {
   return clip.type === "video" ? Math.round((clip.outMs - clip.inMs) / clip.speed) : clip.durationMs;
 }
 
+/** Hard limits that keep a single timeline renderable on one worker. */
+export const TIMELINE_LIMITS = {
+  maxTracks: 64,
+  maxClips: 5000,
+  /** 4 hours. */
+  maxDurationMs: 4 * 3600_000,
+} as const;
+
+/** Describe why a timeline exceeds TIMELINE_LIMITS, or null when it's within them. */
+export function timelineLimitError(timeline: Timeline, durationMs: number): string | null {
+  if (timeline.tracks.length > TIMELINE_LIMITS.maxTracks) {
+    return `A timeline can have at most ${TIMELINE_LIMITS.maxTracks} tracks`;
+  }
+  const clips = timeline.tracks.reduce((n, t) => n + t.clips.length, 0);
+  if (clips > TIMELINE_LIMITS.maxClips) return `A timeline can have at most ${TIMELINE_LIMITS.maxClips} clips`;
+  if (durationMs > TIMELINE_LIMITS.maxDurationMs) {
+    return `A timeline can be at most ${TIMELINE_LIMITS.maxDurationMs / 3600_000} hours long`;
+  }
+  return null;
+}
+
 /** Every asset id a timeline references (deduplicated, in first-use order). */
 export function timelineAssetIds(timeline: Timeline): string[] {
   const ids = new Set<string>();
@@ -309,14 +330,14 @@ export function timelineTotalFrames(durationMs: number, rate: FrameRate): number
 }
 
 /**
- * Flatten all non-muted tracks' video/image clips into a contiguous list of pieces covering
- * [0, totalFrames). Gaps become background pieces.
+ * Flatten every track's video/image clips into a contiguous list of pieces covering
+ * [0, totalFrames). Gaps become background pieces. `muted` silences a video track's sound
+ * (see planAudio) but keeps its picture — the schema has no separate visibility flag.
  */
 export function planVisual(timeline: Timeline, rate: FrameRate, totalFrames: number): VisualPiece[] {
   const placed: PlacedClip[] = [];
   let order = 0;
   timeline.tracks.forEach((track, trackIndex) => {
-    if (track.muted) return;
     for (const clip of track.clips) {
       if (clip.type !== "video" && clip.type !== "image") continue;
       const durMs = visualClipDurationMs(clip);
@@ -1107,15 +1128,18 @@ export function buildAudioChunkGraph(chunk: AudioChunk): string {
     const chain = [
       AFMT,
       ...atempoChain(item.tempo),
-      `atrim=end_sample=${L}`,
-      `apad=whole_len=${L}`,
       `volume=${Number(item.gain.toFixed(6))}`,
       ...(item.fadeInSamples > 0 ? [`afade=t=in:ss=0:ns=${Math.min(item.fadeInSamples, L)}`] : []),
       ...(item.fadeOutSamples > 0
         ? [`afade=t=out:ss=${Math.max(0, L - item.fadeOutSamples)}:ns=${Math.min(item.fadeOutSamples, L)}`]
         : []),
     ];
-    f.push(`[${k}:a]${chain.join(",")}[i${k}]`);
+    // Mix onto an exact-length silence bed: the item is cut/padded to L samples, and a source
+    // window that decodes to nothing (seek past the end of the media) becomes silence
+    // instead of an empty stream that would break the concat.
+    f.push(`anullsrc=r=${SAMPLE_RATE}:cl=stereo,atrim=end_sample=${L}[b${k}]`);
+    f.push(`[${k}:a]${chain.join(",")}[s${k}]`);
+    f.push(`[b${k}][s${k}]amix=inputs=2:duration=first:normalize=0[i${k}]`);
     seq.push(`[i${k}]`);
     cursor = item.startSample + L;
   });

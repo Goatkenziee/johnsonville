@@ -20,14 +20,17 @@ import { publish } from "@/server/events/bus";
 import { badRequest, HttpError, notFound } from "@/server/http";
 import { enqueue } from "@/server/jobs/queue";
 import { canUseAsset } from "./access";
-import { timelineAssetIds } from "./graph";
+import { timelineAssetIds, timelineLimitError } from "./graph";
 
 export const RENDER_JOB = "render.timeline";
 
 export interface RenderJobPayload {
   renderId: string;
-  /** Snapshot of the timeline at enqueue time (the render matches `timelineVersion`). */
-  timeline: Timeline;
+  /**
+   * Snapshot of the timeline at enqueue time (the render matches `timelineVersion`).
+   * Omitted -> the job renders the timeline as it is when the job runs.
+   */
+  timeline?: Timeline;
   title?: string;
 }
 
@@ -69,6 +72,14 @@ async function resolveProductionLink(
   return productionId ?? null;
 }
 
+/** Schema-validate a timeline and enforce the renderer's size limits (400 on violation). */
+function parseTimeline(data: Timeline): Timeline {
+  const parsed = timelineSchema.parse(data);
+  const limit = timelineLimitError(parsed, timelineDurationMs(parsed));
+  if (limit) throw badRequest(limit);
+  return parsed;
+}
+
 function publishTimeline(row: TimelineRow) {
   publish({
     type: "timeline.updated",
@@ -83,7 +94,7 @@ export async function createTimeline(
   data: Timeline,
   opts: { name?: string; productionId?: string; episodeId?: string } = {},
 ): Promise<TimelineRow> {
-  const parsed = timelineSchema.parse(data);
+  const parsed = parseTimeline(data);
   await assertAssetsUsable(userId, timelineAssetIds(parsed));
   const productionId = await resolveProductionLink(userId, opts.productionId, opts.episodeId);
   const [row] = await db
@@ -114,7 +125,7 @@ export async function updateTimeline(
   expectedVersion?: number,
   opts: { name?: string } = {},
 ): Promise<TimelineRow> {
-  const parsed = timelineSchema.parse(data);
+  const parsed = parseTimeline(data);
   const existing = await getTimelineForUser(id, userId);
   // Only newly added media needs an access check (keeps old edits saveable if a shared
   // asset later becomes private).

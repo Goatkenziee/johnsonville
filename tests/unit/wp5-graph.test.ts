@@ -124,10 +124,9 @@ describe("planVisual", () => {
     ]);
   });
 
-  it("lets the later clip win on one track, ignores muted tracks, clamps long transitions", () => {
+  it("lets the later clip win on one track and clamps long transitions", () => {
     const t = tl([
       { clips: [video("a", 0, 3000), video("b", 2000, 500, { transitionIn: { type: "wipeleft", durationMs: 2000 } })] },
-      { muted: true, clips: [video("m", 0, 5000)] },
     ]);
     const pieces = G.planVisual(t, R24, 72) as G.ClipPiece[];
     expect(pieces.map((p) => [p.clip.id, p.startFrame, p.endFrame])).toEqual([
@@ -136,6 +135,23 @@ describe("planVisual", () => {
       ["a", 60, 72],
     ]);
     expect(pieces[1]!.transitionIn?.frames).toBe(11); // clamped to own frames - 1
+  });
+
+  it("keeps the picture of a muted video track but drops its sound", () => {
+    const t = tl([{ clips: [video("a", 0, 1000)] }, { muted: true, clips: [video("m", 0, 500)] }]);
+    const pieces = G.planVisual(t, R24, 24) as G.ClipPiece[];
+    expect(pieces.map((p) => p.clip.id)).toEqual(["m", "a"]);
+    const audio = G.planAudio(t, R24, 24, pieces, () => true);
+    expect(audio.items.map((i) => i.id)).toEqual(["a"]);
+  });
+
+  it("enforces timeline size limits", () => {
+    const ok = tl([{ clips: [video("a", 0, 1000)] }]);
+    expect(G.timelineLimitError(ok, 1000)).toBeNull();
+    expect(G.timelineLimitError(ok, G.TIMELINE_LIMITS.maxDurationMs + 1)).toMatch(/at most 4 hours/);
+    const wide = tl(Array.from({ length: G.TIMELINE_LIMITS.maxTracks + 1 }, () => ({ clips: [] })));
+    expect(G.timelineLimitError(wide, 0)).toMatch(/tracks/);
+    expect(G.timelineAssetIds(tl([{ clips: [video("a", 0, 1), video("b", 1, 1, { assetId: "ast_a" })] }]))).toEqual(["ast_a"]);
   });
 
   it("accounts for speed in clip duration", () => {
@@ -351,6 +367,7 @@ describe("audio planning", () => {
     const graph = G.buildAudioChunkGraph(chunks[1]!);
     expect(graph).toContain("[0:a]aresample=48000");
     expect(graph).toContain("concat=n=47:v=0:a=1,apad=whole_len=2400,atrim=end_sample=2400[aout]");
+    expect(graph).toContain("[b0][s0]amix=inputs=2:duration=first:normalize=0[i0]");
     expect(G.buildAudioChunkGraph({ startSample: 0, endSample: 10, items: [] })).toContain("anullsrc");
   });
 

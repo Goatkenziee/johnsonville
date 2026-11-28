@@ -17,8 +17,6 @@ export const GET = route(async (req, { principal }) => {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
-      let unsubscribe: () => void = () => {};
-      let ping: ReturnType<typeof setInterval> | undefined;
       const send = (chunk: string) => {
         if (closed) return;
         try {
@@ -27,11 +25,13 @@ export const GET = route(async (req, { principal }) => {
           close();
         }
       };
+      const ping = setInterval(() => send(": ping\n\n"), PING_MS);
+      const unsubscribe = subscribe(userId, (event) => send(`data: ${JSON.stringify(event)}\n\n`));
       close = () => {
         if (closed) return;
         closed = true;
         unsubscribe();
-        if (ping) clearInterval(ping);
+        clearInterval(ping);
         req.signal.removeEventListener("abort", close);
         try {
           controller.close();
@@ -39,8 +39,6 @@ export const GET = route(async (req, { principal }) => {
           /* already closed by the runtime */
         }
       };
-      unsubscribe = subscribe(userId, (event) => send(`data: ${JSON.stringify(event)}\n\n`));
-      ping = setInterval(() => send(": ping\n\n"), PING_MS);
       if (req.signal.aborted) close();
       else req.signal.addEventListener("abort", close);
       send(`retry: 3000\n: connected\n\n`);

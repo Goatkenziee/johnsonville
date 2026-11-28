@@ -68,8 +68,6 @@ function fail(message: string): never {
   throw new ProviderError(message, false, 400);
 }
 
-const IMAGE_SOURCE_ROLES: InputRole[] = ["source_image", "start_frame", "reference", "style", "face", "garment"];
-
 function inputsOf(req: ProviderRequest, kind: ResolvedInput["kind"], roles?: InputRole[]): ResolvedInput[] {
   const list = req.inputs.filter((i) => i.kind === kind);
   if (!roles) return list;
@@ -235,7 +233,7 @@ async function drivingAudio(ctx: RenderCtx, sourceVideo: ResolvedInput | undefin
   return { path: speechPath, durationSec: speech.durationSec, words: speech.words };
 }
 
-async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutput> {
+async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutput[]> {
   const { req, dir } = ctx;
   const seed = ctx.seed + index * 104729;
   const out = path.join(dir, `out-${index}.mp4`);
@@ -248,15 +246,11 @@ async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutpu
     await renderAmbience(req.prompt, durationSec, seed, p, ctx.signal);
     return p;
   };
-  const video = (width: number, height: number, durationSec: number, extra: Partial<ProviderOutput> = {}): ProviderOutput => ({
-    kind: "video",
-    localPath: out,
-    mime: "video/mp4",
-    width,
-    height,
-    durationSec,
-    ...extra,
-  });
+  /** The clip, plus structured data (word timings etc.) as a separate json output. */
+  const video = (width: number, height: number, durationSec: number, data?: Record<string, unknown>): ProviderOutput[] => [
+    { kind: "video", localPath: out, mime: "video/mp4", width, height, durationSec },
+    ...(data ? [{ kind: "json" as const, json: data }] : []),
+  ];
 
   switch (req.kind) {
     case "text-to-video":
@@ -342,7 +336,7 @@ async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutpu
         outPath: out,
         signal: ctx.signal,
       });
-      return video(width, height, r.durationSec, { json: { sourceDurationSec: (probe.durationMs ?? 0) / 1000, extendedBySec: extendSec } });
+      return video(width, height, r.durationSec, { sourceDurationSec: (probe.durationMs ?? 0) / 1000, extendedBySec: extendSec });
     }
     case "upscale-video": {
       const src = firstInput(req, "video", ["source_video", "reference"]);
@@ -365,7 +359,7 @@ async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutpu
       if (srcVideo) {
         const t = await videoFileTarget(srcVideo.localPath, req);
         const r = await lipsyncVideo({ dir: work, source: srcVideo.localPath, audioPath: speech.path, durationSec: duration, width: t.width, height: t.height, overlay: overlayFor(req, caption), outPath: out, signal: ctx.signal });
-        return video(t.width, t.height, r.durationSec, speech.words ? { json: { words: speech.words } } : {});
+        return video(t.width, t.height, r.durationSec, speech.words ? { words: speech.words } : undefined);
       }
       const { width, height } = await videoTarget(req, image!.localPath);
       const r = await animateStill({
@@ -382,7 +376,7 @@ async function renderVideo(ctx: RenderCtx, index: number): Promise<ProviderOutpu
         outPath: out,
         signal: ctx.signal,
       });
-      return video(width, height, r.durationSec, speech.words ? { json: { words: speech.words } } : {});
+      return video(width, height, r.durationSec, speech.words ? { words: speech.words } : undefined);
     }
     case "motion-transfer": {
       const image = firstInput(req, "image", ["source_image", "reference", "start_frame", "face"]);
@@ -514,7 +508,7 @@ async function render(req: ProviderRequest, dir: string, ctx: Pick<ProviderConte
     case "face-swap-video": {
       const n = outputCount(req, 4);
       const outputs: ProviderOutput[] = [];
-      for (let i = 0; i < n; i++) outputs.push(await renderVideo(rctx, i));
+      for (let i = 0; i < n; i++) outputs.push(...(await renderVideo(rctx, i)));
       return outputs;
     }
     case "text-to-speech":
@@ -578,11 +572,13 @@ export const mockAdapter: ProviderAdapter = {
     const externalId = `mock_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
     const startedAt = Date.now();
     const { dir, outputs } = await renderInto(req, externalId, ctx);
-    // Simulated queue latency: 1–2 s from submission, so callers exercise polling.
-    const readyAt = startedAt + 1000 + (hashString(externalId) % 1000);
+    // Simulated queue latency: ready 1–2 s after submission (at least 0.5 s after the
+    // render finished), so callers always see `pending` and a progress update first.
+    const now = Date.now();
+    const readyAt = Math.max(startedAt + 1000 + (hashString(externalId) % 1000), now + 500);
     const state: MockState = { dir, startedAt, readyAt, outputs };
-    ctx.log(`mock rendered ${outputs.length} output(s) for ${req.kind} in ${Date.now() - startedAt} ms`);
-    return { type: "pending", externalId, state, pollAfterMs: Math.max(250, readyAt - Date.now()) };
+    ctx.log(`mock rendered ${outputs.length} output(s) for ${req.kind} in ${now - startedAt} ms`);
+    return { type: "pending", externalId, state, pollAfterMs: Math.max(250, Math.round((readyAt - now) / 2)) };
   },
 
   async poll(req: ProviderRequest, externalId: string, state: Record<string, unknown>, ctx: ProviderContext): Promise<PollResult> {

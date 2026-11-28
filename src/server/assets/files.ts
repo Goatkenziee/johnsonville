@@ -91,7 +91,8 @@ export async function serveSignedFile(req: Request, key: string | null): Promise
   const headers: Record<string, string> = {
     "content-type": type,
     "accept-ranges": "bytes",
-    "cache-control": `private, max-age=${maxAge}, immutable`,
+    // no-transform: compression middleware / proxies must not re-encode (breaks Range).
+    "cache-control": `private, max-age=${maxAge}, immutable, no-transform`,
     "x-content-type-options": "nosniff",
     "content-disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
   };

@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { and, eq, ne, sql } from "drizzle-orm";
+import pLimit from "p-limit";
 import { newId } from "@/lib/ids";
 import { assetLocalFile, getAsset } from "@/server/assets";
 import { db, dbDriver } from "@/server/db";
@@ -151,12 +152,18 @@ interface StreamFormat {
   fps: number;
 }
 
+/** Largest short side the channel is encoded at (viewers stream it; 4K masters stay as MP4). */
+const MAX_STREAM_SHORT_SIDE = 1080;
+
 function formatFromProbe(probe: { width: number | null; height: number | null; fps: number | null }): StreamFormat {
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
   const fps = Math.max(12, Math.min(60, probe.fps && Number.isFinite(probe.fps) ? probe.fps : 24));
+  const w = probe.width ?? 1280;
+  const h = probe.height ?? 720;
+  const scale = Math.min(1, MAX_STREAM_SHORT_SIDE / Math.min(w, h));
   return {
-    width: even(probe.width ?? 1280),
-    height: even(probe.height ?? 720),
+    width: even(w * scale),
+    height: even(h * scale),
     fps: Math.round(fps * 1000) / 1000,
   };
 }
@@ -342,15 +349,18 @@ export async function publishToStream(args: PublishArgs): Promise<PublishResult>
       }
       const first = m.nextSegment;
       const s = storage();
-      const entrySegments: H.HlsSegment[] = [];
-      for (let i = 0; i < segments.length; i++) {
-        const uri = H.segmentName(first + i);
-        await s.putFile(keys.stream(args.productionId, uri), segments[i]!.file, {
-          contentType: "video/mp2t",
-          cacheControl: "max-age=31536000, immutable",
-        });
-        entrySegments.push({ uri, duration: segments[i]!.duration });
-      }
+      const entrySegments: H.HlsSegment[] = segments.map((seg, i) => ({ uri: H.segmentName(first + i), duration: seg.duration }));
+      const upload = pLimit(6);
+      await Promise.all(
+        segments.map((seg, i) =>
+          upload(() =>
+            s.putFile(keys.stream(args.productionId, entrySegments[i]!.uri), seg.file, {
+              contentType: "video/mp2t",
+              cacheControl: "max-age=31536000, immutable",
+            }),
+          ),
+        ),
+      );
       const durationSec = entrySegments.reduce((sum, seg) => sum + seg.duration, 0);
       m.episodes.push({
         episodeId: args.episodeId,

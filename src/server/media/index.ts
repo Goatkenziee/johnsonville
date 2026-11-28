@@ -107,21 +107,26 @@ async function grabFrames(videoPath: string, times: number[], width: number): Pr
       args.push("-map", `${i}:v:0`, "-frames:v", "1", "-vf", `scale=${w}:-2:flags=bicubic`, "-q:v", "3", path.join(dir, `f${i}.jpg`));
     });
     await runFfmpegRaw(args).catch(() => undefined);
-    const out: Buffer[] = [];
+    const got: Array<Buffer | null> = [];
     for (let i = 0; i < times.length; i++) {
-      const file = path.join(dir, `f${i}.jpg`);
-      try {
-        out.push(await fs.readFile(file));
-      } catch {
-        // Retry this frame alone, then fall back to the first decodable frame.
-        await runFfmpegRaw(["-i", videoPath, "-frames:v", "1", "-vf", `scale=${w}:-2`, "-q:v", "3", file]).catch(() => undefined);
-        const buf = await fs.readFile(file).catch(() => null);
-        if (buf) out.push(buf);
-      }
+      got.push(await fs.readFile(path.join(dir, `f${i}.jpg`)).catch(() => null));
     }
-    if (!out.length) throw new Error(`Could not decode any frame from ${path.basename(videoPath)}`);
-    while (out.length < times.length) out.push(out[out.length - 1]!);
-    return out;
+    if (!got.some((b) => b !== null)) {
+      // Seeking failed everywhere (odd containers): decode the first frame instead.
+      const file = path.join(dir, "first.jpg");
+      await runFfmpegRaw(["-i", videoPath, "-frames:v", "1", "-vf", `scale=${w}:-2`, "-q:v", "3", file]).catch(() => undefined);
+      got[0] = await fs.readFile(file).catch(() => null);
+    }
+    if (!got.some((b) => b !== null)) throw new Error(`Could not decode any frame from ${path.basename(videoPath)}`);
+    // Missing frames take the nearest decoded neighbour so indices stay aligned with times.
+    return got.map((b, i) => {
+      if (b) return b;
+      for (let d = 1; d < got.length; d++) {
+        const near = got[i - d] ?? got[i + d];
+        if (near) return near;
+      }
+      return got.find((x): x is Buffer => !!x)!;
+    });
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

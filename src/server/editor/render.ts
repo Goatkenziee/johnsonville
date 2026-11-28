@@ -16,7 +16,9 @@ import "server-only";
  *   5. assets      output video (+ WebVTT/SRT sidecars) stored as assets
  */
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
+import pLimit from "p-limit";
 import { newId } from "@/lib/ids";
 import {
   renderSettingsSchema,
@@ -29,9 +31,9 @@ import {
 import { assetLocalFile, createAssetFromBuffer, createAssetFromFile, getAssets } from "@/server/assets";
 import type { AssetRow } from "@/server/db/schema";
 import { env } from "@/server/env";
-import { extractFrameToFile, probeFile, runFfmpeg, type ProbeResult } from "@/server/media";
+import { probeFile, runFfmpeg, type ProbeResult } from "@/server/media";
 import { canUseAsset, RenderInputError } from "./access";
-import { ffmpegCapture } from "./ffmpeg";
+import { extractLastVideoFrame, ffmpegCapture } from "./ffmpeg";
 import * as G from "./graph";
 import { renderFonts, resolveLook } from "./resources";
 import { buildAss, buildSrt, buildVtt, collectCues } from "./subtitles";
@@ -134,10 +136,60 @@ function checkAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error("Render canceled");
 }
 
+/**
+ * Concurrent ffmpeg runs per render. A render job already holds a "heavy" worker slot
+ * (RENDER_CONCURRENCY), so modest parallelism inside it mostly hides process start-up and
+ * single-threaded filter stages without oversubscribing the machine.
+ */
+function encodeConcurrency(): number {
+  const cpus = typeof os.availableParallelism === "function" ? os.availableParallelism() : os.cpus().length;
+  return Math.max(1, Math.min(4, Math.floor(cpus / 2)));
+}
+
+/**
+ * Run tasks with bounded concurrency, fail fast: the first error aborts the siblings (their
+ * ffmpeg processes are killed) and is rethrown once everything has settled.
+ */
+async function runParallel<T>(
+  items: T[],
+  concurrency: number,
+  signal: AbortSignal | undefined,
+  task: (item: T, signal: AbortSignal) => Promise<void>,
+): Promise<void> {
+  checkAborted(signal);
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort(signal?.reason);
+  signal?.addEventListener("abort", onAbort, { once: true });
+  const limit = pLimit(Math.max(1, concurrency));
+  let failure: unknown = null;
+  try {
+    await Promise.all(
+      items.map((item) =>
+        limit(async () => {
+          if (ctrl.signal.aborted) return;
+          try {
+            await task(item, ctrl.signal);
+          } catch (err) {
+            if (failure === null) {
+              failure = err;
+              ctrl.abort(err);
+            }
+          }
+        }),
+      ),
+    );
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+  }
+  checkAborted(signal);
+  if (failure !== null) throw failure;
+}
+
 function stageError(stage: string, err: unknown): Error {
   const message = err instanceof Error ? err.message : String(err);
   if (err instanceof RenderInputError) return err;
-  if (/aborted|canceled/i.test(message)) return new Error("Render canceled");
+  // runFfmpeg / ffmpegCapture reject with exactly this when their signal fires.
+  if (message === "ffmpeg aborted" || message === "Render canceled") return new Error("Render canceled");
   return new Error(`Render failed while ${stage}: ${message}`);
 }
 
@@ -145,8 +197,10 @@ function stageError(stage: string, err: unknown): Error {
 async function loadSources(timeline: Timeline, userId: string): Promise<Map<string, Source>> {
   const ids = new Set<string>();
   for (const track of timeline.tracks) {
-    if (track.muted) continue;
-    for (const c of track.clips) if (c.type === "video" || c.type === "image" || c.type === "audio") ids.add(c.assetId);
+    for (const c of track.clips) {
+      // Pictures render even on muted tracks; audio clips on muted tracks are never read.
+      if (c.type === "video" || c.type === "image" || (c.type === "audio" && !track.muted)) ids.add(c.assetId);
+    }
   }
   const rows = await getAssets([...ids]);
   const byId = new Map(rows.map((r) => [r.id, r]));
@@ -157,25 +211,39 @@ async function loadSources(timeline: Timeline, userId: string): Promise<Map<stri
     );
   }
   const sources = new Map<string, Source>();
-  try {
-    for (const asset of rows) {
-      const local = await assetLocalFile(asset);
-      let probe: ProbeResult;
-      try {
-        probe = await probeFile(local.path);
-      } catch (err) {
-        await local.cleanup();
-        throw new RenderInputError(
-          `Couldn't read media for asset ${asset.id}: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`,
-        );
-      }
-      sources.set(asset.id, { asset, path: local.path, cleanup: local.cleanup, probe });
-    }
-  } catch (err) {
+  const limit = pLimit(6);
+  const settled = await Promise.allSettled(
+    rows.map((asset) =>
+      limit(async () => {
+        const local = await assetLocalFile(asset);
+        let probe: ProbeResult;
+        try {
+          probe = await probeFile(local.path);
+        } catch (err) {
+          await local.cleanup().catch(() => {});
+          throw new RenderInputError(
+            `Couldn't read media for asset ${asset.id}: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`,
+          );
+        }
+        sources.set(asset.id, { asset, path: local.path, cleanup: local.cleanup, probe });
+      }),
+    ),
+  );
+  const failed = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
+  if (failed) {
     await Promise.all([...sources.values()].map((s) => s.cleanup().catch(() => {})));
-    throw err;
+    throw failed.reason;
   }
   return sources;
+}
+
+async function hasVideoFrames(file: string): Promise<boolean> {
+  try {
+    const p = await probeFile(file);
+    return p.hasVideo && (p.durationMs ?? 0) > 0;
+  } catch {
+    return false;
+  }
 }
 
 function textClipsOf(timeline: Timeline): TextClip[] {
@@ -198,6 +266,8 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
   const { width, height } = G.outputSize(timeline, settings.resolution, preview);
   const durationMs = timelineDurationMs(timeline);
   if (!(durationMs > 0)) throw new RenderInputError("The timeline is empty: add at least one clip before rendering.");
+  const limitError = G.timelineLimitError(timeline, durationMs);
+  if (limitError) throw new RenderInputError(limitError);
   const totalFrames = G.timelineTotalFrames(durationMs, rate);
   const totalMs = G.frameToMs(totalFrames, rate);
   const background = G.ffColor(timeline.background);
@@ -205,12 +275,12 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
   const title = (args.title ?? "").trim() || "Render";
 
   await sweepStaleScratch();
-  const work = path.join(scratchRoot(), `render-${newId("r")}`);
-  await fs.mkdir(work, { recursive: true });
   const sources = await loadSources(timeline, args.userId);
+  const work = path.join(scratchRoot(), `render-${newId("r")}`);
   const progress = new ProgressTracker(args.onProgress);
 
   try {
+    await fs.mkdir(work, { recursive: true });
     // ---------------------------------------------------------------- plan
     const pieces = G.planVisual(timeline, rate, totalFrames);
     const chunks = G.planChunks(pieces, opts.maxPartsPerChunk ?? G.MAX_PARTS_PER_CHUNK);
@@ -233,7 +303,11 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
     for (const p of clipPieces) progress.plan(`mezz:${p.index}`, G.pieceRenderFrames(p));
     for (const c of chunks) progress.plan(`chunk:${c.index}`, G.chunkFrames(c) * 1.3);
     const busItems = new Map<G.AudioBus, G.AudioItem[]>();
-    for (const item of audio.items) busItems.set(item.bus, [...(busItems.get(item.bus) ?? []), item]);
+    for (const item of audio.items) {
+      const list = busItems.get(item.bus);
+      if (list) list.push(item);
+      else busItems.set(item.bus, [item]);
+    }
     progress.plan("audio", Math.max(1, totalFrames * 0.15 * Math.max(1, busItems.size)));
     progress.plan("loudnorm", totalFrames * (preview ? 0.05 : 0.12));
     progress.plan("mux", totalFrames * 0.08);
@@ -245,69 +319,65 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
     // ---------------------------------------------------------------- 1. mezzanines
     const mezzanine = new Map<number, string>();
     const frameMs = G.frameToMs(1, rate);
-    for (const piece of clipPieces) {
-      checkAborted(signal);
+    await runParallel(clipPieces, encodeConcurrency(), signal, async (piece, taskSignal) => {
       const src = sources.get(piece.clip.assetId)!;
       const frames = G.pieceRenderFrames(piece);
       const out = path.join(work, `piece_${piece.index}.mkv`);
-      let inputArgs: string[];
-      let filter: string;
-      if (src.probe.kind === "video" && src.probe.hasVideo && G.isVideoPiece(piece)) {
-        const videoPiece = piece;
-        const win = G.videoPieceSource(videoPiece, frames, rate);
-        const srcDur = src.probe.durationMs ?? Number.POSITIVE_INFINITY;
-        if (win.startMs >= srcDur - frameMs * videoPiece.clip.speed) {
-          // Nothing left to decode at this offset: hold the source's last frame.
-          const still = path.join(work, `still_${piece.index}.png`);
-          await extractFrameToFile(src.path, "last", still);
-          inputArgs = ["-i", still];
-          filter = G.imagePieceFilter(piece, frames, normalizeCtx, "none");
-        } else {
-          inputArgs = [
-            "-ss",
-            G.sec(Math.max(0, win.startMs) / 1000),
-            "-t",
-            G.sec(win.durationMs / 1000 + 1),
-            "-i",
-            src.path,
-          ];
-          filter = G.videoPieceFilter(videoPiece, frames, normalizeCtx);
-        }
-      } else if (src.probe.kind === "image" || (src.probe.kind === "video" && src.probe.hasVideo)) {
-        // Image clip (a video asset contributes its first frame), or a still used as a video clip.
-        inputArgs = ["-i", src.path];
-        filter = G.imagePieceFilter(piece, frames, normalizeCtx, piece.clip.type === "video" ? "none" : undefined);
-      } else {
-        throw new RenderInputError(`Clip ${piece.clip.id} uses asset ${src.asset.id}, which has no picture.`);
-      }
-      try {
+      const what = `preparing clip "${piece.clip.label ?? piece.clip.id}"`;
+      const encode = async (inputArgs: string[], filter: string) => {
+        let reported = 0;
         await runFfmpeg(
-          [
-            ...inputArgs,
-            "-filter_complex",
-            filter,
-            "-map",
-            "[v]",
-            "-an",
-            "-sn",
-            "-frames:v",
-            String(frames),
-            ...G.mezzanineEncoder(preview),
-            out,
-          ],
+          [...inputArgs, "-filter_complex", filter, "-map", "[v]", "-an", "-sn", "-frames:v", String(frames), ...G.mezzanineEncoder(preview), out],
           {
-            signal,
+            signal: taskSignal,
             cwd: work,
             durationMs: G.frameToMs(frames, rate),
-            onProgress: (f) => progress.update(`mezz:${piece.index}`, f),
+            onProgress: (f) => {
+              reported = Math.max(reported, f);
+              progress.update(`mezz:${piece.index}`, f);
+            },
           },
         );
+        // ffmpeg exits 0 with an empty file when the input window decodes to nothing; it
+        // reports no output time then, so only that case pays for a probe.
+        if (reported === 0 && !(await hasVideoFrames(out))) throw new Error("decoded no video frames");
+      };
+      // Hold the source's last frame for the whole piece.
+      const freeze = async () => {
+        const still = path.join(work, `still_${piece.index}.png`);
+        await extractLastVideoFrame(src.path, still, taskSignal);
+        await encode(["-i", still], G.imagePieceFilter(piece, frames, normalizeCtx, "none"));
+      };
+      try {
+        if (src.probe.kind === "video" && src.probe.hasVideo && G.isVideoPiece(piece)) {
+          const win = G.videoPieceSource(piece, frames, rate);
+          const srcDur = src.probe.durationMs ?? Number.POSITIVE_INFINITY;
+          if (win.startMs >= srcDur - frameMs * piece.clip.speed) {
+            await freeze(); // the trim starts past the end of the media
+          } else {
+            const inputArgs = ["-ss", G.sec(Math.max(0, win.startMs) / 1000), "-t", G.sec(win.durationMs / 1000 + 1), "-i", src.path];
+            try {
+              await encode(inputArgs, G.videoPieceFilter(piece, frames, normalizeCtx));
+            } catch (err) {
+              if (taskSignal.aborted) throw err;
+              // Typically the video stream ends before the container (longer audio), so the
+              // window decodes to nothing: degrade to a held frame instead of failing.
+              log(`clip ${piece.clip.id}: decode failed, holding last frame (${err instanceof Error ? err.message.split("\n")[0] : err})`);
+              await freeze();
+            }
+          }
+        } else if (src.probe.kind === "image" || (src.probe.kind === "video" && src.probe.hasVideo)) {
+          // Image clip (a video asset contributes its first frame), or a still used as a video clip.
+          await encode(["-i", src.path], G.imagePieceFilter(piece, frames, normalizeCtx, piece.clip.type === "video" ? "none" : undefined));
+        } else {
+          throw new RenderInputError(`Clip ${piece.clip.id} uses asset ${src.asset.id}, which has no picture.`);
+        }
       } catch (err) {
-        throw stageError(`preparing clip "${piece.clip.label ?? piece.clip.id}"`, err);
+        throw stageError(what, err);
       }
       progress.update(`mezz:${piece.index}`, 1);
       mezzanine.set(piece.index, out);
-    }
+    });
 
     // ---------------------------------------------------------------- 2. chunks
     const textFiles: Array<{ layout: G.TextLayout; files: string[] }> = [];
@@ -326,9 +396,8 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
       await fs.writeFile(path.join(work, "subs.ass"), buildAss(cues, { width, height, font: fonts.assFamily }), "utf8");
     }
 
-    const chunkFiles: string[] = [];
-    for (const chunk of chunks) {
-      checkAborted(signal);
+    const chunkFiles: string[] = new Array<string>(chunks.length);
+    await runParallel(chunks, encodeConcurrency(), signal, async (chunk, taskSignal) => {
       const startSec = G.frameToSec(chunk.startFrame, rate);
       const endSec = G.frameToSec(chunk.endFrame, rate);
       const overlays: string[] = [];
@@ -356,7 +425,7 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
             out,
           ],
           {
-            signal,
+            signal: taskSignal,
             cwd: work,
             durationMs: G.frameToMs(graph.frames, rate),
             onProgress: (f) => progress.update(`chunk:${chunk.index}`, f),
@@ -366,8 +435,8 @@ export async function renderTimelineInternal(args: RenderArgs, opts: RenderInter
         throw stageError(`assembling chunk ${chunk.index + 1}/${chunks.length}`, err);
       }
       progress.update(`chunk:${chunk.index}`, 1);
-      chunkFiles.push(path.basename(out));
-    }
+      chunkFiles[chunk.index] = path.basename(out);
+    });
 
     // ---------------------------------------------------------------- 3. audio
     const premaster = path.join(work, "premaster.wav");

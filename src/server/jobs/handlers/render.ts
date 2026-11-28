@@ -78,7 +78,7 @@ defineJob<RenderJobPayload>({
     let timeline = ctx.payload.timeline;
     let title = ctx.payload.title;
     if (!timeline) {
-      // Older payloads carried only the id: render the timeline as it is now.
+      // Enqueued without a snapshot (just a renderId): render the timeline as it is now.
       const current = await getTimelineById(render.timelineId);
       if (!current) {
         await setRender(renderId, { status: "failed", error: "The timeline was deleted", completedAt: sql`now()` });
@@ -118,7 +118,7 @@ defineJob<RenderJobPayload>({
       return { status: "done", result: { renderId, ...out } };
     } catch (err) {
       await reporter.flush();
-      const message = err instanceof Error ? err.message : String(err);
+      let message = err instanceof Error ? err.message : String(err);
       if (ctx.signal.aborted) {
         const reason = ctx.signal.reason instanceof Error ? ctx.signal.reason.message : String(ctx.signal.reason ?? "");
         if ((await jobStatus(ctx.job.id)) === "canceled") {
@@ -130,6 +130,8 @@ defineJob<RenderJobPayload>({
           await setRender(renderId, { status: "queued", progress: 0 });
           throw err;
         }
+        // Timed out (or aborted for another reason): report why, not a generic "canceled".
+        if (reason) message = reason;
       }
       if (err instanceof RenderInputError) return { status: "fail", error: message, retryable: false };
       if (ctx.job.attempts + 1 < ctx.job.maxAttempts) {

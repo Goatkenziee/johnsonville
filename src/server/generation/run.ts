@@ -15,13 +15,13 @@ import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { assets, generations, type AssetRow, type GenerationRow } from "@/server/db/schema";
-import { createAssetFromBuffer, createAssetFromFile, createAssetFromUrl, deleteAsset, type NewAssetMeta } from "@/server/assets";
+import { createAssetFromBuffer, createAssetFromFile, createAssetFromUrl, type NewAssetMeta } from "@/server/assets";
 import { refundRef } from "@/server/credits";
 import { publish } from "@/server/events/bus";
 import type { JobContext, JobOutcome } from "@/server/jobs/types";
 import { getProvider, mockRoute, resolveCredentials, selectRoute } from "@/server/providers/registry";
 import { ProviderError, type ProviderAdapter, type ProviderOutput, type ProviderRequest } from "@/server/providers/types";
-import { extFromMime, keys, mimeFromExt } from "@/server/storage";
+import { extFromMime, keys, mimeFromExt, storage } from "@/server/storage";
 import { getModel } from "@/lib/models";
 import type { ModelDef, ModelRoute } from "@/lib/models/types";
 import { TASK_MODALITY, type AssetKind, type BillingMode, type ProviderId } from "@/lib/types/generation";
@@ -114,6 +114,8 @@ async function resolveRun(gen: GenerationRow, model: ModelDef, state: RunState):
   if (!route) return null;
   const creds = await resolveCredentials(gen.userId, providerId);
   if (!creds) return null;
+  // Charged as "your own key" at creation: never silently switch to the platform key.
+  if (gen.billing === "byok" && creds.billing !== "byok") return null;
   return { adapter, route, credentials: creds.credentials };
 }
 
@@ -145,7 +147,14 @@ function outputAssetKind(o: ProviderOutput): AssetKind {
 
 function guessMime(o: ProviderOutput, kind: AssetKind): string {
   if (o.mime) return o.mime;
-  const fromPath = o.localPath ?? (o.url && !o.url.startsWith("data:") ? new URL(o.url).pathname : null);
+  let fromPath = o.localPath ?? null;
+  if (!fromPath && o.url && !o.url.startsWith("data:")) {
+    try {
+      fromPath = new URL(o.url).pathname;
+    } catch {
+      fromPath = null;
+    }
+  }
   const ext = fromPath ? path.extname(fromPath) : "";
   const guessed = ext ? mimeFromExt(ext) : "application/octet-stream";
   if (guessed !== "application/octet-stream") return guessed;
@@ -172,7 +181,8 @@ async function ingestOutput(gen: GenerationRow, model: ModelDef, provider: Provi
   const storageKey = keys.generationOutput(gen.userId, gen.id, index, extFor(mime, kind));
   // A previous run may have stored this output before crashing; reuse it.
   const [existing] = await db.select().from(assets).where(eq(assets.storageKey, storageKey)).limit(1);
-  if (existing) return existing;
+  if (existing && !existing.deletedAt) return existing;
+  if (existing) await db.delete(assets).where(eq(assets.id, existing.id));
   const meta: NewAssetMeta = {
     userId: gen.userId,
     kind,
@@ -264,7 +274,7 @@ async function ingest(ctx: JobContext<GenerationJobPayload>, gen: GenerationRow,
   });
   if (!finished) {
     // Canceled while we were downloading: don't leave orphaned outputs behind.
-    await Promise.all(assetIds.map((id) => deleteAsset(id).catch(() => undefined)));
+    await discardPartialOutputs(gen.id);
     await cleanupInputCache(gen.id);
     return { status: "done", result: { skipped: "canceled" } };
   }
@@ -276,6 +286,24 @@ async function ingest(ctx: JobContext<GenerationJobPayload>, gen: GenerationRow,
 // ---------------------------------------------------------------------------
 // Failure handling
 // ---------------------------------------------------------------------------
+
+/**
+ * Remove outputs saved by an attempt that is being abandoned (resubmit / failover /
+ * cancel / failure). They never became visible results, so rows are hard-deleted: their
+ * deterministic storage keys must be reusable by the next attempt.
+ */
+async function discardPartialOutputs(generationId: string): Promise<void> {
+  const partial = await db.select().from(assets).where(eq(assets.generationId, generationId));
+  if (!partial.length) return;
+  const s = storage();
+  await Promise.all(
+    partial
+      .flatMap((a) => [a.storageKey, a.thumbnailKey, a.posterKey])
+      .filter((k): k is string => !!k)
+      .map((k) => s.delete(k).catch(() => undefined)),
+  );
+  await db.delete(assets).where(eq(assets.generationId, generationId));
+}
 
 /**
  * Non-retryable failure of a real provider: fail over once to the next configured route
@@ -304,6 +332,7 @@ async function failover(ctx: JobContext<GenerationJobPayload>, gen: GenerationRo
     patch.costCredits = 0;
   }
   if (!(await updateActive(gen.id, patch))) return { status: "done", result: { skipped: "inactive" } };
+  await discardPartialOutputs(gen.id);
   ctx.log(`failing over from ${current} to ${next.adapter.info.id}: ${reason}`);
   emit(gen, { status: "running", progress: gen.progress, message: patch.statusMessage });
   const nextState: RunState = { phase: "submit", provider: next.adapter.info.id, endpoint: next.route.endpoint, failedOver: true };
@@ -318,6 +347,8 @@ async function fail(ctx: JobContext<GenerationJobPayload>, gen: GenerationRow, m
     return { status: "fail", error: message || "Interrupted", retryable: true };
   }
   if (isRetryable(err)) {
+    // Resubmitting produces new outputs: drop anything an earlier ingest saved.
+    await discardPartialOutputs(gen.id);
     const resubmit: RunState = { ...state, phase: "submit", externalId: undefined, providerState: undefined, polls: 0, pollErrors: 0, ingested: undefined };
     await ctx.saveState(resubmit);
     const attempt = ctx.job.attempts + 1;
@@ -446,5 +477,7 @@ export async function onGenerationFinalFailure(ctx: JobContext<GenerationJobPayl
   const marked = await updateActive(gen.id, { status: "failed", error: message, statusMessage: null, completedAt: new Date() });
   if (!marked) return;
   await refundRef(gen.userId, "generation", gen.id, "Refund: generation failed");
+  // Outputs saved before a failed ingest would be orphans in the library.
+  await discardPartialOutputs(gen.id);
   emit(gen, { status: "failed", error: message });
 }
