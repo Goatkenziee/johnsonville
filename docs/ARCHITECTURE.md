@@ -93,10 +93,23 @@ keeps names/signatures; other WPs import them freely):
 | **WP4 director** | `src/server/{llm,director}/**`, `src/server/jobs/handlers/director.ts`, API: `src/app/api/v1/{productions,shots,watch}/**` |
 | **WP5 editor-render-stream** | `src/server/editor/**`, `src/server/jobs/handlers/render.ts`, API: `src/app/api/v1/{timelines,renders}/**`, `src/app/api/stream/**` |
 | **WP6 platform** | `src/server/{billing,characters,projects,notifications,admin}/**`, `src/server/jobs/handlers/maintenance.ts`, our MCP server `src/app/api/mcp/**` + `src/server/mcp-server/**`, API: `src/app/api/v1/{api-keys,billing,characters,projects,notifications,admin,openapi}/**`, `src/app/api/webhooks/stripe/**`, `scripts/seed.ts` |
-| **WP7 UI kit + shell + marketing** | `src/components/{ui,shell,providers,marketing}/**`, `src/lib/api/client.ts`, `src/hooks/**`, `src/app/layout.tsx`, `src/app/(marketing)/**`, `src/app/(auth)/**`, `src/app/app/layout.tsx`, `src/app/app/page.tsx`, `src/app/explore/**` |
-| **WP8 UI create & tools** | `src/components/{create,media,presets,library,tools}/**`, `src/app/app/{image,video,motions,effects,assets,characters,storyboard,avatar,upscale,edit,apps,audio}/**` |
-| **WP9 UI director & editor** | `src/components/{director,editor,player}/**`, `src/app/app/director/**`, `src/app/app/edit/**` (timeline editor at `/app/edit/[timelineId]`), `src/app/watch/**` |
-| **WP10 UI account** | `src/components/{account,admin}/**`, `src/app/app/{settings,billing,developers,notifications}/**`, `src/app/admin/**`, `src/app/docs/**` |
+| **UI-A shell + marketing** | `src/components/{shell,marketing}/**`, `src/app/(marketing)/**` (`/`, `/pricing`), `src/app/(auth)/**` (`/login`, `/signup`), `src/app/app/layout.tsx`, `src/app/app/page.tsx` (home), `src/app/explore/**` (Showcase), `src/app/{not-found,error,global-error}.tsx` |
+| **UI-B create + media** | `src/components/{create,library,presets}/**`, `src/components/media/**` (keep `print-frame.tsx` API), `src/app/app/{image,video,moves,library}/**` |
+| **UI-C director + editor + watch** | `src/components/{director,editor,player}/**`, `src/app/app/{director,channels,edit}/**`, `src/app/watch/**` |
+| **UI-D tools + account** | `src/components/{tools,account,admin,docs}/**`, `src/app/app/{characters,voices,enhance,storyboards,templates,settings,billing,developers,notifications}/**`, `src/app/admin/**`, `src/app/docs/**` |
+
+Already built and shared by all UI packages (extend carefully, keep APIs): `src/components/ui/*`
+(primitives), `src/components/providers`, `src/components/media/print-frame.tsx` (the signature
+Print element), `src/lib/api/client.ts` (typed client + query keys `qk`), `src/hooks/use-live-events.ts`
+(`useLiveInvalidation()` — mount once in the app shell), `src/hooks/use-me.ts`, `src/lib/auth-client.ts`,
+`src/lib/utils.ts`, `src/lib/brand.ts`, `src/app/layout.tsx`, `src/app/globals.css` (tokens).
+
+App routes: `/app` home, `/app/image`, `/app/video`, `/app/moves` (camera moves + effects),
+`/app/library`, `/app/characters`, `/app/voices` (lip sync, talking avatar, TTS, music, SFX),
+`/app/enhance` (upscale image/video, edit image, remove background, relight, face swap, try-on),
+`/app/storyboards`, `/app/templates` (+ `/[slug]`), `/app/director` (+ `/new`, `/[id]`),
+`/app/channels`, `/app/edit/[timelineId]`, `/app/settings` (`?tab=profile|providers|connections|developers`),
+`/app/billing`, `/app/developers`, `/app/notifications`, `/admin`, `/docs`, `/watch/[id]`, `/explore`.
 
 If you need something from another WP that doesn't exist yet, code against the contract
 stub / DTO and note it in your final report. **Do not install packages** — everything needed

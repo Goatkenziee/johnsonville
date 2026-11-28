@@ -1,26 +1,485 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* ==========================================================================
+   Cutprint design tokens — "Cut, print." (docs/design/DESIGN_SYSTEM.md)
+   A projection booth at night. The picture is the only light.
+   Takes are film until they are printed.
+   Dark-only by design: generated media is judged against true black.
+   ========================================================================== */
+
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* identity palette */
+  --masking: #000000; /* true black: stage, letterbox, page */
+  --booth: #1d1915; /* the one raised surface: workbench panels */
+  --booth-2: #27221d; /* hover / filled controls */
+  --booth-3: #322c26; /* menus, popovers */
+  --booth-4: #3b342d; /* hovered menu rows */
+  --screen: #f3eee6; /* projected white: text (18.2:1 on black) */
+  --screen-dim: #a9a298; /* secondary text: 8.3:1 on black, 7.1:1 on booth */
+  --screen-faint: #968f85; /* tertiary: 6.6:1 on black, 5.6:1 on booth */
+  --screen-off: #5e5850; /* disabled only */
+  --edge: #6b645b; /* control outlines: 3.1:1 on booth */
+  --rule: rgba(243, 238, 230, 0.1);
+  --rule-strong: rgba(243, 238, 230, 0.18);
+
+  --tungsten: #ffb054; /* 3200K: actions that spend light and credits */
+  --tungsten-hi: #ffc47a;
+  --tungsten-lo: #f29a33;
+  --on-tungsten: #1a0e03;
+  --daylight: #8fb6ff; /* 5600K: your selection, focus, your overrides */
+  --daylight-soft: rgba(143, 182, 255, 0.14);
+  --on-daylight: #06142b;
+  --tally: #ff5a47; /* on air, stop, destructive */
+  --go: #7fd69a; /* ok / connected */
+  --caution: #f5c451;
+
+  --mask: #c2622a; /* orange base of colour negative: takes still in the lab */
+  --mask-deep: #5a2a10;
+  --mask-base: #2e1408;
+  --mask-ink: #f0a066;
+
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --perfs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Crect width='18' height='14' fill='%232E1408'/%3E%3Crect x='5' y='3' width='8' height='7' rx='1.6' fill='%23000'/%3E%3C/svg%3E");
 }
 
+/* Semantic tokens used by src/components/ui (bg-surface, text-muted, …). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--masking);
+  --color-surface: var(--booth);
+  --color-surface-2: var(--booth-2);
+  --color-elevated: var(--booth-3);
+  --color-elevated-2: var(--booth-4);
+  --color-border: var(--rule);
+  --color-border-strong: var(--rule-strong);
+  --color-input-border: var(--edge);
+  --color-fg: var(--screen);
+  --color-muted: var(--screen-dim);
+  --color-subtle: var(--screen-faint);
+  --color-disabled: var(--screen-off);
+  --color-accent: var(--tungsten);
+  --color-accent-hover: var(--tungsten-hi);
+  --color-accent-active: var(--tungsten-lo);
+  --color-accent-fg: var(--on-tungsten);
+  --color-grade: var(--daylight);
+  --color-grade-fg: var(--on-daylight);
+  --color-ring: var(--daylight);
+  --color-danger: var(--tally);
+  --color-tally: var(--tally);
+  --color-success: var(--go);
+  --color-warning: var(--caution);
+  --color-mask: var(--mask);
+  --color-mask-deep: var(--mask-deep);
+  --color-mask-base: var(--mask-base);
+  --color-mask-ink: var(--mask-ink);
+  --color-screen: var(--screen);
+
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Courier Prime", "Courier New", ui-monospace, monospace;
+  --font-mono: "Courier Prime", "Courier New", ui-monospace, monospace;
+
+  /* Shape follows role: picture is hard-edged (rounded-none), controls ~3px,
+     pills (rounded-full) only for tokens like the model pill and @cast chips. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+
+  /* No soft drop-shadow kit. Panels separate by surface + rule. The only light is the printing light. */
+  --shadow-panel: 0 0 0 1px var(--rule-strong), 0 24px 48px -24px rgb(0 0 0 / 0.9);
+  --shadow-glow: none;
+  --shadow-print: 0 0 10px 2px rgb(255 176 84 / 0.9), 0 0 36px 10px rgb(255 176 84 / 0.38);
+
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --spacing-13: 3.25rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--masking);
+    color: var(--screen);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-stretch: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--daylight);
+    color: var(--on-daylight);
+  }
+  :focus-visible {
+    outline: 2px solid var(--daylight);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a342e transparent;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ------------------------------------------------------------------ type roles */
+@utility t-scope {
+  /* Archivo fully de-squeezed (wdth 125): marketing headlines and page titles. */
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+@utility t-title {
+  /* App page titles. */
+  font-stretch: 112%;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+@utility t-data {
+  /* Squeezed toward edge-print width: numbers, timecode, credits, counts. Not monospace. */
+  font-stretch: 74%;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+@utility t-script {
+  /* Courier Prime: only words that become the film (prompts, loglines, dialogue, Director notes). */
+  font-family: var(--font-script);
+  font-stretch: normal;
+  letter-spacing: 0;
+}
+@utility t-slug {
+  font-family: var(--font-script);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+@utility t-edge {
+  /* Edge print on film stock. */
+  font-stretch: 62%;
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ live tally */
+@utility tally-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--tally);
+  box-shadow: 0 0 0 3px rgb(255 90 71 / 0.22);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tally-dot.is-live {
+    animation: tally 2.4s ease-in-out infinite;
+  }
+}
+@keyframes tally {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ------------------------------------------------------------------ film grain */
+.grain {
+  position: absolute;
+  inset: -40px;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.32;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grain.is-running {
+    animation: grain 0.42s steps(3) infinite;
+  }
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-23px, 17px);
+  }
+  66% {
+    transform: translate(19px, -29px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* ==========================================================================
+   THE PRINT — signature element (src/components/media/print-frame.tsx)
+   A take is film until it is printed:
+     .is-queued      raw stock: orange mask base, perforations, edge print
+     .is-developing  the colour negative; the printing light (slit) sits at --p (0-100)
+     .is-printed     a clean, hard-edged positive; film furniture disappears
+     .is-ng          failed the check: fogged by a light leak, struck through, never billed
+   Markup: <div class="print is-developing" style="--p: 64">
+             <div class="plate pos"><img/></div><div class="plate neg"><img/></div>
+             <div class="slit"></div><div class="stock top"></div><div class="stock bottom"></div>
+             <div class="edge">CP 5219 …</div></div>
+   ========================================================================== */
+.print {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--masking);
+  --p: 100;
+}
+.print > .plate {
+  position: absolute;
+  inset: 0;
+}
+.print > .plate img,
+.print > .plate video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.print > .pos {
+  clip-path: inset(0 calc(100% - var(--p) * 1%) 0 0);
+}
+.print > .neg {
+  clip-path: inset(0 0 0 calc(var(--p) * 1%));
+}
+.print > .neg img,
+.print > .neg video {
+  filter: invert(1) contrast(0.95) brightness(1.02) saturate(0.85);
+}
+.print > .neg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(120% 110% at 50% 42%, #f29852 0%, #e07a36 55%, #b85a22 100%);
+  mix-blend-mode: multiply;
+}
+.print > .neg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, #3b1707, #2a1005);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+.print > .slit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  left: calc(var(--p) * 1%);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff6e6;
+  box-shadow: var(--shadow-print);
+  opacity: 0;
+  transition: opacity 300ms, left 700ms var(--ease-standard);
+}
+.print.is-developing > .slit,
+.print.is-printing > .slit {
+  opacity: 1;
+}
+.print > .grain {
+  z-index: 3;
+  opacity: 0.22;
+}
+.print > .stock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 14px;
+  background: var(--perfs) repeat-x;
+  opacity: 0;
+  transition: opacity 400ms;
+}
+.print > .stock.top {
+  top: 0;
+}
+.print > .stock.bottom {
+  bottom: 0;
+  background-position: 9px 0;
+}
+.print > .edge {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 15px;
+  z-index: 5;
+  font-stretch: 62%;
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--mask-ink);
+  opacity: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 400ms;
+  text-transform: uppercase;
+}
+.print.is-developing > .stock,
+.print.is-queued > .stock,
+.print.is-developing > .edge,
+.print.is-queued > .edge {
+  opacity: 1;
+}
+.print.is-queued > .pos,
+.print.is-queued > .neg {
+  display: none;
+}
+.print.is-queued {
+  background: radial-gradient(120% 90% at 30% 20%, #d77a3a 0%, #b2541f 40%, #7a3410 100%);
+}
+.print.is-queued::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  background-size: 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+}
+.print.is-ng > .pos {
+  filter: saturate(0.4) brightness(0.7);
+}
+.print.is-ng::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 120% at 100% 40%, rgb(255 120 60 / 0.85), rgb(255 70 40 / 0.35) 45%, transparent 75%),
+    linear-gradient(100deg, transparent 55%, rgb(255 196 140 / 0.35) 70%, transparent 85%);
+  mix-blend-mode: screen;
+}
+.print > .state {
+  position: absolute;
+  left: 10px;
+  top: 20px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.72);
+  color: var(--screen);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.print.is-printed > .state {
+  top: 10px;
+}
+
+/* Grease pencil: circled (approved) takes and struck (rejected) labels. */
+.circled {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 4px;
+}
+.circled svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% + 18px);
+  height: calc(100% + 14px);
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.circled path {
+  fill: none;
+  stroke: var(--screen);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 0;
+}
+.circled.by-you path {
+  stroke: var(--daylight);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .circled.is-new path {
+    animation: pencil 620ms var(--ease-enter) both;
+  }
+}
+@keyframes pencil {
+  from {
+    stroke-dashoffset: 160;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.struck {
+  position: relative;
+  color: var(--screen-faint);
+}
+.struck::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 52%;
+  height: 1.7px;
+  background: var(--screen);
+  transform: rotate(-12deg);
+  border-radius: 2px;
+}
+
+/* Film-strip perforations for timeline picture clips still in the lab. */
+.perfs-strip {
+  background: var(--perfs) repeat-x;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutprint: the film studio that never wraps</title>
+<meta name="description" content="Give the Director one line. It writes, casts, shoots, checks and cuts every episode, then keeps your channel running.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cutprint.css">
+<style>
+  .wrap { padding-inline: 40px; max-width: 1520px; margin-inline: auto; }
+
+  /* ---------------------------------------------------------------- nav */
+  .site-nav { height: 64px; display: flex; align-items: center; gap: 40px; padding-inline: 40px; }
+  .site-nav .links { display: flex; gap: 30px; margin-right: auto; }
+  .site-nav .links a { text-decoration: none; color: var(--screen-dim); font-size: 14px; font-weight: 520; padding: 6px 0; }
+  .site-nav .links a:hover { color: var(--screen); }
+  .site-nav .acts { display: flex; align-items: center; gap: 8px; }
+  .site-nav .menu { display: none; }
+
+  /* ---------------------------------------------------------------- hero */
+  .hero { position: relative; }
+  .hero .screen { width: 100%; }
+  .hero .screen .plate img { object-position: 52% 50%; }
+  .onair {
+    position: absolute; left: 40px; top: 22px; z-index: 7;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 600; color: var(--screen);
+  }
+  .onair .ep { color: var(--screen-dim); font-weight: 500; }
+  .onair .tc { color: var(--screen-dim); font-size: 13.5px; }
+  .hero-foot { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 56px; align-items: start; padding: 0 40px 24px; position: relative; z-index: 8; }
+  .hero-title {
+    font-size: clamp(42px, 5.85vw, 92px);
+    margin-top: -0.56em;
+    white-space: nowrap;
+  }
+  .hero-title .w { display: inline-block; font-stretch: 125%; }
+  .hero-title br.m { display: none; }
+  .hero-lede { margin-top: 22px; color: var(--screen-dim); font-size: 17px; line-height: 1.55; max-width: 60ch; }
+  .pitch { padding-top: 26px; }
+  .pitch label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .pitch textarea {
+    display: block; width: 100%; height: 72px; padding: 11px 14px; resize: none;
+    background: var(--booth); border: 1px solid var(--edge); border-radius: 3px;
+    font-family: var(--font-script); font-size: 15px; line-height: 1.5; color: var(--screen);
+  }
+  .pitch textarea::placeholder { color: var(--screen-faint); }
+  .pitch textarea:focus-visible { outline-offset: 0; border-color: var(--daylight); }
+  .pitch .row { margin-top: 10px; display: flex; gap: 14px; align-items: center; }
+  .pitch .btn { height: 46px; padding: 0 18px; }
+  .pitch .note { font-size: 13px; line-height: 1.4; color: var(--screen-faint); }
+
+  /* the orchestrated moment: the hero prints itself and the title de-squeezes in one pass */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero .screen.is-printing { animation: sweep 2000ms linear 250ms both; }
+    .hero .screen.is-printing > .slit { animation: slitfade 2400ms linear both; }
+    .hero.is-printing .hero-title .w { animation: desqueeze 900ms var(--ease-enter) both; animation-delay: var(--d); }
+  }
+  @keyframes sweep { from { --p: 0; } to { --p: 100; } }
+  @keyframes slitfade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes desqueeze { from { font-stretch: 62%; } to { font-stretch: 125%; } }
+
+  /* ---------------------------------------------------------------- sections */
+  section.block { padding-block: 136px 0; }
+  .h2 { font-size: clamp(36px, 4.4vw, 64px); max-width: 15ch; }
+  .lede { margin-top: 22px; font-size: 18px; line-height: 1.55; color: var(--screen-dim); max-width: 56ch; }
+
+  /* how it works: a sequence, marked with elapsed timecode, not 01/02/03 */
+  .run { margin-top: 64px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; row-gap: 72px; }
+  .step .art { height: 230px; position: relative; overflow: hidden; }
+  .step .when { margin-top: 22px; display: flex; align-items: center; gap: 10px; color: var(--tungsten); font-size: 14px; }
+  .step .when::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,176,84,.5), transparent); }
+  .step h3 { margin-top: 10px; font-size: 30px; font-stretch: 125%; font-weight: 760; letter-spacing: -0.03em; line-height: 1; }
+  .step p { margin-top: 10px; color: var(--screen-dim); font-size: 15.5px; max-width: 40ch; }
+
+  .art-script { background: var(--booth); padding: 20px 24px; font-family: var(--font-script); font-size: 13.5px; line-height: 1.45; color: #e9e2d6; border-left: 3px solid var(--booth-3); }
+  .art-script .sc { display: flex; gap: 18px; font-weight: 700; }
+  .art-script .sc span:first-child { color: var(--screen-faint); font-weight: 400; }
+  .art-script .act { margin-top: 10px; max-width: 36ch; }
+  .art-script .cue { margin-top: 12px; padding-left: 120px; font-weight: 400; }
+  .art-script .par { padding-left: 96px; color: var(--screen-dim); }
+  .art-script .dia { padding-left: 64px; max-width: 34ch; }
+
+  .art-cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-content: start; }
+  .art-cast figure img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; }
+  .art-cast figcaption { margin-top: 8px; font-size: 13px; font-weight: 600; }
+  .art-cast figcaption span { display: block; font-weight: 450; color: var(--screen-faint); font-size: 12px; }
+
+  .art-shots { font-size: 13px; }
+  .art-shots li { display: grid; grid-template-columns: 38px 1fr auto auto; gap: 12px; align-items: center; height: 38px; border-bottom: 1px solid var(--rule); }
+  .art-shots li:first-child { border-top: 1px solid var(--rule); }
+  .art-shots .id { font-stretch: 74%; font-weight: 600; color: var(--screen-dim); }
+  .art-shots .what { font-family: var(--font-script); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .art-shots .model { color: var(--screen-dim); }
+  .art-shots .dur { color: var(--screen-faint); font-stretch: 74%; }
+
+  .art-check { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
+  .art-check .print { aspect-ratio: 4 / 5; }
+  .art-check .cap { margin-top: 10px; display: flex; justify-content: space-between; font-size: 13px; }
+  .art-check .cap .t-data { color: var(--screen-dim); }
+
+  .art-cut { background: var(--booth); padding: 34px 16px 0 12px; }
+  .mini-tl { position: relative; display: grid; grid-template-columns: 64px 1fr; row-gap: 6px; align-items: center; }
+  .mini-tl .lbl { font-size: 11.5px; color: var(--screen-faint); }
+  .mini-tl .trk { position: relative; height: 30px; }
+  .mini-tl .trk i { position: absolute; top: 0; bottom: 0; border-radius: 2px; font-style: normal; }
+  .mini-tl .trk.v { height: 40px; }
+  .mini-tl .trk.v i { background-size: cover; background-position: center; }
+  .mini-tl .trk.v i.raw { background: var(--mask); background-image: var(--grain); background-blend-mode: overlay; }
+  .mini-tl .trk.c i { background: var(--masking); font-family: var(--font-script); font-size: 11px; line-height: 30px; padding: 0 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--screen-dim); }
+  .mini-tl .trk.a i { background: repeating-linear-gradient(90deg, rgba(243,238,230,.6) 0 1.5px, transparent 1.5px 3.5px); -webkit-mask: radial-gradient(60% 50% at 50% 50%, #000 40%, transparent 100%) , linear-gradient(90deg, #000, #000); -webkit-mask-composite: source-in; mask-composite: intersect; opacity: .7; }
+  .mini-tl .trk.a.s i { opacity: .38; }
+  .mini-tl .ph { position: absolute; top: -12px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--tungsten); }
+  .mini-tl .ph::before { content: ""; position: absolute; top: -2px; left: -5px; border: 6px solid transparent; border-top-color: var(--tungsten); }
+  .mini-tl .lock { position: absolute; top: 34px; height: 44px; box-shadow: inset 0 0 0 2px var(--daylight); border-radius: 2px; pointer-events: none; }
+  .mini-tl .locknote { position: absolute; top: 160px; font-size: 12px; color: var(--daylight); font-weight: 600; white-space: nowrap; display: flex; gap: 5px; align-items: center; }
+  .mini-tl .locknote svg { width: 13px; height: 13px; }
+  .mini-tl .locknote::before { content: ""; position: absolute; left: 0; top: -82px; height: 78px; width: 2px; background: var(--daylight); opacity: .7; }
+  .mini-tl .gp { position: absolute; top: 160px; margin-left: 10px; font-family: var(--font-script); font-size: 12.5px; color: var(--screen); white-space: nowrap; }
+  .mini-tl .gp::before { content: ""; position: absolute; left: -7px; top: -128px; height: 140px; width: 1.6px; background: var(--screen); transform: rotate(2deg); border-radius: 2px; }
+
+  .art-air .print { aspect-ratio: 2.39 / 1; }
+  .art-air .bug { position: absolute; left: 12px; top: 10px; z-index: 7; display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 600; }
+  .art-air .next { margin-top: 12px; font-size: 13.5px; color: var(--screen-dim); }
+  .art-air .next b { color: var(--screen); font-weight: 600; }
+  .loopnote { margin-top: 56px; display: flex; align-items: center; gap: 14px; font-size: 17px; color: var(--screen); }
+  .loopnote svg { width: 28px; height: 28px; color: var(--tungsten); }
+
+  /* ---------------------------------------------------------------- the print, explained */
+  .lab { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: start; }
+  .states { margin-top: 44px; display: grid; gap: 22px; }
+  .states li { display: grid; grid-template-columns: 112px 1fr; gap: 18px; align-items: center; }
+  .states .print { aspect-ratio: 2.39 / 1; }
+  .states .print .stock { height: 9px; background-size: 12px 9px; }
+  .states b { display: block; font-size: 16px; font-weight: 650; }
+  .states span { color: var(--screen-dim); font-size: 14.5px; }
+  .bench .print { width: 100%; }
+  .scrub { margin-top: 18px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; }
+  .scrub label { font-size: 13.5px; font-weight: 600; }
+  .scrub output { font-size: 14px; color: var(--tungsten); min-width: 112px; text-align: right; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: none; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--tungsten) var(--fill, 58%), var(--edge) var(--fill, 58%)); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 26px; margin-top: -12px; border-radius: 2px; background: #fff6e6; box-shadow: 0 0 14px rgba(255,176,84,.8); }
+  .report { margin-top: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .report .print { aspect-ratio: 16 / 9; }
+  .report dl { margin: 12px 0 0; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; font-size: 13px; }
+  .report dt { color: var(--screen-faint); }
+  .report dd { margin: 0; font-stretch: 74%; font-weight: 560; font-variant-numeric: tabular-nums; }
+  .report .verdict { margin-top: 10px; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .report .verdict .take { font-stretch: 100%; }
+
+  /* ---------------------------------------------------------------- crew: end credits */
+  .crew { text-align: center; }
+  .crew .h2 { margin-inline: auto; }
+  .crew .lede { margin-inline: auto; }
+  .moves { margin: 64px auto 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 1200px; text-align: left; }
+  .move-tile { background: none; border: 0; padding: 0; color: var(--screen); text-align: left; }
+  .move-tile { display: block; }
+  .move-tile .pic { display: block; position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #000; }
+  .move-tile .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 55%; }
+  .move-tile .pic .fg { position: absolute; left: 50%; bottom: -8%; width: 34%; aspect-ratio: 1; transform: translateX(-50%); }
+  .move-tile .name { margin-top: 9px; font-size: 14px; font-weight: 600; display: block; }
+  .move-tile .hint { font-size: 12.5px; color: var(--screen-faint); }
+  @media (prefers-reduced-motion: no-preference) {
+    .move-tile:hover .pic img.bg, .move-tile:focus-visible .pic img.bg { animation: var(--move) 2.2s var(--ease-standard) infinite alternate; }
+    .move-tile:hover .pic .fg, .move-tile:focus-visible .pic .fg { animation: var(--fgmove, none) 2.2s var(--ease-standard) infinite alternate; }
+  }
+  @keyframes push { from { transform: scale(1); } to { transform: scale(1.28); } }
+  @keyframes orbit { from { transform: scale(1.15) translateX(6%); } to { transform: scale(1.15) translateX(-6%); } }
+  @keyframes orbitfg { from { transform: translateX(-80%); } to { transform: translateX(-20%); } }
+  @keyframes crane { from { transform: scale(1.2) translateY(9%); } to { transform: scale(1.2) translateY(-7%); } }
+  @keyframes whip { 0%, 40% { transform: scale(1.1) translateX(8%); filter: blur(0); } 55% { filter: blur(6px); } 70%, 100% { transform: scale(1.1) translateX(-8%); filter: blur(0); } }
+  @keyframes vertigo { from { transform: scale(1); } to { transform: scale(1.45); } }
+  @keyframes vertigofg { from { transform: translateX(-50%) scale(1.25); } to { transform: translateX(-50%) scale(0.95); } }
+  @keyframes handheld { 0% { transform: scale(1.1) translate(0,0) rotate(0); } 25% { transform: scale(1.1) translate(-1.2%, .8%) rotate(-.6deg); } 50% { transform: scale(1.1) translate(.9%, -.6%) rotate(.4deg); } 75% { transform: scale(1.1) translate(-.5%, -1%) rotate(-.3deg); } 100% { transform: scale(1.1) translate(1%, .5%) rotate(.5deg); } }
+
+  .credits { margin: 88px auto 0; display: grid; grid-template-columns: 0.72fr 1.28fr; column-gap: 36px; row-gap: 26px; max-width: 1180px; }
+  .credits dt { text-align: right; color: var(--screen-dim); font-size: 15px; font-weight: 500; padding-top: 7px; }
+  .credits dd { margin: 0; text-align: left; font-stretch: 118%; font-weight: 650; font-size: 22px; letter-spacing: -0.015em; line-height: 1.25; }
+  .credits dd small { display: block; margin-top: 4px; font-stretch: 100%; font-weight: 450; font-size: 14.5px; letter-spacing: 0; color: var(--screen-faint); }
+
+  /* ---------------------------------------------------------------- close */
+  .close { margin-top: 160px; position: relative; }
+  .close .print { aspect-ratio: 2.39 / 1; max-height: 520px; width: 100%; }
+  .close .over { position: absolute; inset: 0; display: grid; align-content: end; padding: 0 40px 56px; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.82)); z-index: 7; }
+  .close .over .h2 { max-width: 18ch; }
+  .close .over p { margin-top: 14px; font-size: 17px; color: var(--screen-dim); max-width: 52ch; }
+  .close .over .btn { margin-top: 26px; justify-self: start; height: 48px; padding: 0 22px; font-size: 15px; }
+  footer { padding: 56px 40px 44px; display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 32px; font-size: 14px; }
+  footer h4 { font-size: 13px; color: var(--screen-faint); font-weight: 600; margin-bottom: 12px; }
+  footer li + li { margin-top: 8px; }
+  footer a { text-decoration: none; color: var(--screen-dim); }
+  footer a:hover { color: var(--screen); }
+  footer .fine { margin-top: 16px; color: var(--screen-faint); font-size: 13px; max-width: 34ch; }
+
+  /* ---------------------------------------------------------------- small screens */
+  @media (max-width: 1100px) {
+    .hero-foot { grid-template-columns: 1fr; }
+    .hero-title { white-space: normal; }
+    .run { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lab { grid-template-columns: 1fr; gap: 48px; }
+    .moves { grid-template-columns: repeat(3, 1fr); }
+    footer { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap, .hero-foot { padding-inline: 16px; }
+    .site-nav { padding-inline: 16px; gap: 12px; }
+    .site-nav .links, .site-nav .signin { display: none; }
+    .site-nav .acts { margin-left: auto; }
+    .site-nav .menu { display: inline-flex; width: 40px; padding: 0; }
+    .hero .screen { aspect-ratio: 4 / 5; }
+    .hero .screen .plate img { object-position: 60% 50%; }
+    .onair { left: 16px; top: 14px; flex-wrap: wrap; row-gap: 2px; font-size: 12px; }
+    .onair .ep { display: none; }
+    .hero-foot { grid-template-columns: 1fr; }
+    .hero-title { font-size: 44px; margin-top: -1.15em; white-space: normal; }
+    .hero-title br.m { display: inline; }
+    .hero-title br.d { display: none; }
+    .hero-lede { font-size: 16px; margin-top: 18px; }
+    .pitch { padding-top: 22px; }
+    .pitch textarea { height: 96px; }
+    .pitch .row { flex-direction: column; align-items: stretch; gap: 10px; }
+    section.block { padding-top: 96px; }
+    .run { grid-template-columns: 1fr; row-gap: 56px; }
+    .step .art { height: auto; min-height: 180px; }
+    .art-script .cue { padding-left: 88px; }
+    .art-script .par { padding-left: 64px; }
+    .art-script .dia { padding-left: 36px; }
+    .scrub { grid-template-columns: 1fr auto; }
+    .scrub label { grid-column: span 2; }
+    .report { grid-template-columns: 1fr 1fr; }
+    .report > li:last-child { display: none; }
+    .moves { grid-template-columns: 1fr 1fr; }
+    .credits { grid-template-columns: 1fr; text-align: left; row-gap: 4px; }
+    .credits dt { text-align: left; padding-top: 18px; }
+    .credits dd { font-size: 19px; }
+    .crew { text-align: left; }
+    .close .print { aspect-ratio: 3 / 4; max-height: none; }
+    .close .over { padding: 0 16px 32px; }
+    footer { grid-template-columns: 1fr 1fr; padding-inline: 16px; }
+    footer .brandcol { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="12" rx="1"/><path d="M6 5h12M8.5 2.5h7"/></symbol>
+  <symbol id="i-reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="17" r="1.8"/><circle cx="7" cy="12" r="1.8"/><circle cx="17" cy="12" r="1.8"/></symbol>
+  <symbol id="i-onair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.6 5.6 0 0 0 0 8M16 8a5.6 5.6 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 15.5-5-5-9 8.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="1"/><path d="m16 10.5 5-3v9l-5-3"/></symbol>
+  <symbol id="i-lips" viewBox="0 0 24 24"><path d="M3 12c2.5-3.5 5-4.5 6.5-3.2L12 10l2.5-1.2C16 7.5 18.5 8.5 21 12c-2.5 3.6-5.5 5-9 5s-6.5-1.4-9-5Z"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><rect x="2.5" y="8" width="12" height="9" rx="1"/><path d="m14.5 11 4-2.5v8l-4-2.5"/><path d="M4 4.5h7m0 0-2-2m2 2-2 2"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-upscale" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 0-2.5 2-2.5 3.5S2.5 20 2.5 20s3.5.5 5-1 2-3 .5-4.5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6.5"/><rect x="13" y="4" width="8" height="6.5"/><rect x="3" y="13.5" width="8" height="6.5"/><rect x="13" y="13.5" width="8" height="6.5"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M3.5 9h17M9 9v11.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 3v18M16 3v18M4 7.5h4M4 12h4M4 16.5h4M16 7.5h4M16 12h4M16 16.5h4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="i-extend" viewBox="0 0 24 24"><rect x="3" y="7" width="10" height="10" rx="1"/><path d="M16 12h5m0 0-2.5-2.5M21 12l-2.5 2.5"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="m12 13 3.5-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.5M4 12h.5M4 17.5h.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 4.5 20 7.5l-3 3"/><path d="M20 7.5H8a4.5 4.5 0 0 0 0 9h1"/><path d="M7 19.5 4 16.5l3-3"/><path d="M4 16.5h12a4.5 4.5 0 0 0 0-9h-1"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-nav">
+  <a class="brand" href="landing.html" aria-label="Cutprint home">
+    <svg class="brand-mark" viewBox="0 0 31 13" aria-hidden="true"><rect width="17" height="13" fill="#F3EEE6"/><rect x="17" width="14" height="13" fill="#C2622A"/><rect x="16" width="2" height="13" fill="#FFB054"/></svg>
+    <span class="word">Cutprint</span>
+  </a>
+  <nav class="links" aria-label="Primary">
+    <a href="director.html">The Director</a>
+    <a href="create-video.html">Studio tools</a>
+    <a href="#">Showcase</a>
+    <a href="#">Pricing</a>
+  </nav>
+  <div class="acts">
+    <a class="btn btn-ghost signin" href="#">Sign in</a>
+    <a class="btn btn-quiet" href="#pitch">Start a film</a>
+    <button class="btn btn-quiet menu" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero is-printing" aria-labelledby="hero-title">
+    <div class="screen print is-printing" style="--p:100">
+      <div class="plate neg" aria-hidden="true"><img src="assets/harbour.svg" alt=""></div>
+      <div class="plate pos"><img src="assets/harbour.svg" alt="Night. A lit ferry pulls away from a fogged harbour while a lighthouse beam cuts the mist."></div>
+      <span class="slit" aria-hidden="true"></span>
+      <div class="grain is-running" aria-hidden="true"></div>
+      <p class="onair"><span class="tally is-live" aria-hidden="true"></span>On air <span class="ep">The Ardent Crossing, episode 12</span> <span class="tc" data-timecode="00:14:22:07">00:14:22:07</span></p>
+    </div>
+    <div class="hero-foot">
+      <div>
+        <h1 class="hero-title t-scope" id="hero-title"><span class="w" style="--d:300ms">The</span> <span class="w" style="--d:560ms">film</span><br class="m"> <span class="w" style="--d:830ms">studio</span><br class="d"> <span class="w" style="--d:300ms">that</span><br class="m"> <span class="w" style="--d:600ms">never</span> <span class="w" style="--d:900ms">wraps.</span></h1>
+        <p class="hero-lede">Give the Director one line. It writes the script, casts the characters, shoots and checks every take, cuts the episode, then keeps the story running on your own channel. Step in at any shot.</p>
+      </div>
+      <form class="pitch" id="pitch" action="#" onsubmit="return false">
+        <label for="logline">Your film in one line</label>
+        <textarea id="logline" name="logline" rows="2" placeholder="A ferry pilot keeps meeting a passenger who says the boat sank in 1987."></textarea>
+        <div class="row">
+          <button class="btn btn-tungsten" type="submit">Write my treatment</button>
+          <p class="note">Free to plan. Nothing is shot until you approve the budget.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="block wrap" aria-labelledby="how">
+    <h2 class="h2 t-scope" id="how">From one line to a live channel</h2>
+    <p class="lede">The Director runs the whole production. The Ardent Crossing started from the line above and has aired twelve episodes. This is how episode 13 was made, timed from the moment it started.</p>
+    <ol class="run">
+      <li class="step">
+        <div class="art art-script" aria-label="Script excerpt">
+          <div class="sc"><span>13A</span><span>EXT. ARDENT HARBOUR &ndash; NIGHT</span></div>
+          <p class="act">Rain on black water. The 11:40 ferry pulls away from the pier. One passenger on the stern deck. A red coat.</p>
+          <p class="cue">INES (V.O.)</p>
+          <p class="dia">Nobody books the late crossing.</p>
+        </div>
+        <p class="when tc">00:00:40:00</p>
+        <h3>Writes</h3>
+        <p>A treatment, a series bible and a script, with every scene broken down into shots.</p>
+      </li>
+      <li class="step">
+        <div class="art art-cast">
+          <figure><img src="assets/portrait-ines.svg" alt="Ines, rim-lit profile"><figcaption>Ines<span>Face locked</span></figcaption></figure>
+          <figure><img src="assets/portrait-tomas.svg" alt="Tomas in a knit cap"><figcaption>Tomas<span>Face locked</span></figcaption></figure>
+          <figure><img src="assets/portrait-agnes.svg" alt="Agnes in a red coat"><figcaption>Agnes<span>Face locked</span></figcaption></figure>
+          <figure><img src="assets/portrait-okoro.svg" alt="Okoro in a flat cap"><figcaption>Okoro<span>Voice only</span></figcaption></figure>
+        </div>
+        <p class="when tc">00:03:10:00</p>
+        <h3>Casts</h3>
+        <p>Faces, voices and wardrobe are locked once, so Ines still looks like Ines in episode 40.</p>
+      </li>
+      <li class="step">
+        <ul class="art art-shots" aria-label="Shot list">
+          <li><span class="id">13A</span><span class="what">Ferry leaves the pier, rain</span><span class="model">Veo 3.1</span><span class="dur">6 s</span></li>
+          <li><span class="id">13B</span><span class="what">Ines at the wheel, lamp light</span><span class="model">Kling 3.0</span><span class="dur">5 s</span></li>
+          <li><span class="id">13C</span><span class="what">The red coat, from behind</span><span class="model">Seedance 2.0</span><span class="dur">8 s</span></li>
+          <li><span class="id">13D</span><span class="what">Ines: &ldquo;We don&rsquo;t carry&hellip;&rdquo;</span><span class="model">Kling 3.0</span><span class="dur">4 s</span></li>
+          <li><span class="id">13E</span><span class="what">Two at the rail</span><span class="model">Seedance 2.0</span><span class="dur">7 s</span></li>
+        </ul>
+        <p class="when tc">00:06:00:00</p>
+        <h3>Shoots</h3>
+        <p>Each shot goes to the model that suits it: dialogue to one, a drone pullback to another.</p>
+      </li>
+      <li class="step">
+        <div class="art art-check">
+          <figure>
+            <div class="print is-ng"><div class="plate pos"><img src="assets/redcoat.svg" alt="Take 1, fogged"></div></div>
+            <div class="cap"><span class="struck">Take 1</span><span class="t-data">Face 0.71</span></div>
+          </figure>
+          <figure>
+            <div class="print is-developing" style="--p:46"><div class="plate neg" aria-hidden="true"><img src="assets/redcoat.svg" alt=""></div><div class="plate pos"><img src="assets/redcoat.svg" alt="Take 2, developing"></div><span class="slit"></span><span class="stock top"></span><span class="stock bottom"></span></div>
+            <div class="cap"><span>Take 2</span><span class="t-data">46%</span></div>
+          </figure>
+          <figure>
+            <div class="print is-printed"><div class="plate pos"><img src="assets/redcoat.svg" alt="Take 3, printed"></div></div>
+            <div class="cap"><span class="circled">Take 3<svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M8 20C6 10 20 4 33 4c13 0 23 5 22 13-1 9-14 13-27 13C14 30 4 26 5 18 6 12 14 8 20 7"/></svg></span><span class="t-data">Face 0.94</span></div>
+          </figure>
+        </div>
+        <p class="when tc">00:07:20:00</p>
+        <h3>Checks</h3>
+        <p>Every take is scored for face match, motion and lip sync. Takes that fail are reshot, and you don&rsquo;t pay for them.</p>
+      </li>
+      <li class="step">
+        <div class="art art-cut" aria-label="Edit timeline for episode 13">
+          <div class="mini-tl">
+            <span class="lbl">Captions</span><div class="trk c"><i style="left:4%;width:26%">Nobody books the late&hellip;</i><i style="left:52%;width:24%">We don&rsquo;t carry&hellip;</i></div>
+            <span class="lbl">Picture</span><div class="trk v"><i style="left:0;width:21%;background-image:url(assets/harbour.svg)"></i><i style="left:21.4%;width:24%;background-image:url(assets/wheelhouse.svg)"></i><i style="left:45.8%;width:17%;background-image:url(assets/redcoat.svg)"></i><i style="left:63.2%;width:19%;background-image:url(assets/wheelhouse.svg);background-position:80% 40%"></i><i class="raw" style="left:82.6%;width:17.4%"></i></div>
+            <span class="lbl">Dialogue</span><div class="trk a"><i style="left:6%;width:22%"></i><i style="left:50%;width:27%"></i></div>
+            <span class="lbl">Score</span><div class="trk a s"><i style="left:0;width:100%"></i></div>
+            <span class="lock" style="left:calc(64px + (100% - 64px) * .214);width:calc((100% - 64px) * .244)"></span>
+            <span class="locknote" style="left:calc(64px + (100% - 64px) * .214)"><svg class="i"><use href="#i-lock"/></svg>Locked by you</span>
+            <span class="ph" style="left:calc(64px + (100% - 64px) * .58)"></span>
+            <span class="gp" style="left:calc(64px + (100% - 64px) * .632)">cut on the horn</span>
+          </div>
+        </div>
+        <p class="when tc">00:21:30:00</p>
+        <h3>Cuts</h3>
+        <p>It edits on a real timeline with dialogue, score and effects. Lock any cut and it edits around you.</p>
+      </li>
+      <li class="step">
+        <div class="art art-air">
+          <div class="print is-printed"><div class="plate pos"><img src="assets/openwater.svg" alt="The ferry from above, alone on dark water"></div><div class="grain is-running" aria-hidden="true"></div><p class="bug"><span class="tally is-live" aria-hidden="true"></span>On air</p></div>
+          <p class="next">Episode 13 is ready <b>18 minutes</b> before it airs.</p>
+        </div>
+        <p class="when tc">00:24:00:00</p>
+        <h3>Airs, and keeps going</h3>
+        <p>While one episode plays on your channel, the next is written and shot. Pause or stop whenever you like.</p>
+      </li>
+    </ol>
+    <p class="loopnote"><svg class="i"><use href="#i-loop"/></svg>Then it starts on episode 14.</p>
+  </section>
+
+  <section class="block wrap" aria-labelledby="lab">
+    <div class="lab">
+      <div>
+        <h2 class="h2 t-scope" id="lab">Every take is checked before you pay for it</h2>
+        <p class="lede">A take is film until it is printed. You can see where each one is at a glance, and you are only billed for prints.</p>
+        <ul class="states">
+          <li><div class="print is-queued" aria-hidden="true"><span class="stock top"></span><span class="stock bottom"></span></div><p><b>Queued</b><span>Raw stock, waiting for a free slot. Nothing is charged yet.</span></p></li>
+          <li><div class="print is-developing" style="--p:55" aria-hidden="true"><div class="plate neg"><img src="assets/desert.svg" alt=""></div><div class="plate pos"><img src="assets/desert.svg" alt=""></div><span class="slit"></span><span class="stock top"></span><span class="stock bottom"></span></div><p><b>Developing</b><span>The negative prints as the model renders. The line of light is the progress.</span></p></li>
+          <li><div class="print is-printed" aria-hidden="true"><div class="plate pos"><img src="assets/desert.svg" alt=""></div></div><p><b>Printed</b><span>Passed the check. Ready to cut, upscale, extend or download.</span></p></li>
+          <li><div class="print is-ng" aria-hidden="true"><div class="plate pos"><img src="assets/desert.svg" alt=""></div></div><p><b>No good</b><span>Failed the check. Reshot automatically and never billed.</span></p></li>
+        </ul>
+      </div>
+      <div class="bench">
+        <div class="print is-developing" id="bench-print" style="--p:58">
+          <div class="plate neg" aria-hidden="true"><img src="assets/wheelhouse.svg" alt=""></div>
+          <div class="plate pos"><img src="assets/wheelhouse.svg" alt="Ines at the wheel, rain on the glass, a single lamp overhead"></div>
+          <span class="slit" aria-hidden="true"></span>
+          <span class="stock top" aria-hidden="true"></span><span class="stock bottom" aria-hidden="true"></span>
+          <span class="edge" aria-hidden="true">CP 5219&nbsp;&nbsp;Ardent 13B&nbsp;&nbsp;Take 2&nbsp;&nbsp;KL 3.0&nbsp;&nbsp;0412+08&nbsp;&nbsp;&nbsp;&nbsp;CP 5219&nbsp;&nbsp;Ardent 13B&nbsp;&nbsp;Take 2</span>
+        </div>
+        <div class="scrub">
+          <label for="scrubber">Drag the printing light</label>
+          <input id="scrubber" type="range" min="0" max="100" value="58" data-scrub="#bench-print" data-out="#scrub-out" oninput="this.style.setProperty('--fill', this.value + '%')">
+          <output id="scrub-out" class="t-data" for="scrubber">Developing 58%</output>
+        </div>
+        <ol class="report" aria-label="Takes of shot 13B">
+          <li>
+            <div class="print is-ng"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 1, rejected" style="object-position:70% 50%"></div></div>
+            <p class="verdict"><span class="struck">Take 1</span> <span style="color:var(--screen-faint);font-weight:500">Reshot, not billed</span></p>
+            <dl><dt>Face match</dt><dd>0.68</dd><dt>Motion</dt><dd>0.91</dd><dt>Lip sync</dt><dd>n/a</dd></dl>
+          </li>
+          <li>
+            <div class="print is-printed"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 2, printed" style="object-position:70% 50%"></div></div>
+            <p class="verdict"><span class="circled take">Take 2<svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M8 20C6 10 20 4 33 4c13 0 23 5 22 13-1 9-14 13-27 13C14 30 4 26 5 18 6 12 14 8 20 7"/></svg></span> <span style="color:var(--screen-faint);font-weight:500">In the cut</span></p>
+            <dl><dt>Face match</dt><dd>0.94</dd><dt>Motion</dt><dd>0.97</dd><dt>Lip sync</dt><dd>n/a</dd></dl>
+          </li>
+          <li>
+            <div class="print is-printed"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 3, printed" style="object-position:62% 40%"></div></div>
+            <p class="verdict">Take 3 <span style="color:var(--screen-faint);font-weight:500">Spare</span></p>
+            <dl><dt>Face match</dt><dd>0.91</dd><dt>Motion</dt><dd>0.88</dd><dt>Lip sync</dt><dd>n/a</dd></dl>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap crew" aria-labelledby="crew">
+    <h2 class="h2 t-scope" id="crew">Every department in one studio</h2>
+    <p class="lede">Use the Director, or pick up any tool yourself. Everything shares one library, one cast and one credit balance.</p>
+    <div class="moves" role="group" aria-label="Camera moves. Hover or focus a move to preview it">
+      <button class="move-tile" style="--move:push"><span class="pic"><img class="bg" src="assets/desert.svg" alt=""></span><span class="name">Push in</span><span class="hint">Slow and steady</span></button>
+      <button class="move-tile" style="--move:orbit;--fgmove:orbitfg"><span class="pic"><img class="bg" src="assets/redcoat.svg" alt=""></span><span class="name">Orbit</span><span class="hint">Half circle, left</span></button>
+      <button class="move-tile" style="--move:crane"><span class="pic"><img class="bg" src="assets/harbour.svg" alt=""></span><span class="name">Crane up</span><span class="hint">Reveal the harbour</span></button>
+      <button class="move-tile" style="--move:whip"><span class="pic"><img class="bg" src="assets/coffee.svg" alt=""></span><span class="name">Whip pan</span><span class="hint">Cut on the blur</span></button>
+      <button class="move-tile" style="--move:vertigo"><span class="pic"><img class="bg" src="assets/tidetable.svg" alt=""></span><span class="name">Dolly zoom</span><span class="hint">The floor drops away</span></button>
+      <button class="move-tile" style="--move:handheld"><span class="pic"><img class="bg" src="assets/wheelhouse.svg" alt=""></span><span class="name">Handheld</span><span class="hint">Breathing, not shaking</span></button>
+    </div>
+    <dl class="credits">
+      <dt>Camera</dt><dd>Video in Kling 3.0, Veo 3.1, Seedance 2.0, Wan 2.7 and eight more<small>64 camera moves, start and end frames, up to 4K and 20 seconds a shot</small></dd>
+      <dt>Art department</dt><dd>Stills in GPT Image 2, FLUX.2, Seedream 5 and ten more<small>Edit with words, relight, inpaint, expand and remove backgrounds</small></dd>
+      <dt>Casting</dt><dd>Characters that keep the same face in every shot<small>Talking avatars and lip sync from any voice you cast</small></dd>
+      <dt>Sound</dt><dd>A voice for every character, a score and the room tone<small>Effects, music, dubbing into 30 languages</small></dd>
+      <dt>Visual effects</dt><dd>48 effects and transitions<small>From time freeze to film burn, each previewed before you spend a credit</small></dd>
+      <dt>Post</dt><dd>Upscale, extend and edit on a multi-track timeline<small>Export the cut, the stems and an edit list for your own editor</small></dd>
+      <dt>Storyboard</dt><dd>A full board from one prompt<small>Then shoot it frame by frame or hand it to the Director</small></dd>
+      <dt>Front of house</dt><dd>Templates, a public showcase and remix<small>Your work stays private until you publish it</small></dd>
+      <dt>Box office</dt><dd>One credit balance for the app, the API and MCP<small>Every shot is priced before it runs. Unused plan credits roll over.</small></dd>
+    </dl>
+  </section>
+
+  <section class="close" aria-labelledby="close">
+    <div class="print is-printed"><div class="plate pos"><img src="assets/redcoat.svg" alt="A woman in a red coat at a ferry rail, facing the fog"></div><div class="grain is-running" aria-hidden="true"></div></div>
+    <div class="over">
+      <h2 class="h2 t-scope" id="close">Nothing is playing on your channel yet</h2>
+      <p>Pitch the Director one line. In about a minute you&rsquo;ll have a treatment, a cast and a budget to approve.</p>
+      <a class="btn btn-tungsten" href="#pitch">Start a film</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="brandcol">
+    <a class="brand" href="landing.html"><svg class="brand-mark" viewBox="0 0 31 13" aria-hidden="true"><rect width="17" height="13" fill="#F3EEE6"/><rect x="17" width="14" height="13" fill="#C2622A"/><rect x="16" width="2" height="13" fill="#FFB054"/></svg><span class="word">Cutprint</span></a>
+    <p class="fine">Made for creators, marketers and filmmakers. Generated media carries content credentials.</p>
+  </div>
+  <div><h4>Make</h4><ul><li><a href="director.html">The Director</a></li><li><a href="create-video.html">Video</a></li><li><a href="#">Images</a></li><li><a href="#">Characters</a></li><li><a href="#">Lip sync</a></li></ul></div>
+  <div><h4>Watch</h4><ul><li><a href="#">Showcase</a></li><li><a href="#">Channels</a></li><li><a href="#">Templates</a></li></ul></div>
+  <div><h4>Build</h4><ul><li><a href="#">API</a></li><li><a href="#">MCP server</a></li><li><a href="#">Status</a></li></ul></div>
+  <div><h4>Company</h4><ul><li><a href="#">Pricing</a></li><li><a href="#">Content policy</a></li><li><a href="#">Terms</a></li><li><a href="#">Privacy</a></li></ul></div>
+</footer>
+
+<script src="cutprint.js"></script>
+<script>
+  // Start the print once fonts are in, so the de-squeeze runs on Archivo, not a fallback.
+  // The hero is rendered printed by default; the animation plays only when motion is allowed.
+  (function () {
+    var hero = document.querySelector('.hero');
+    var screen = hero.querySelector('.screen');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hero.classList.remove('is-printing'); screen.classList.remove('is-printing');
+      return;
+    }
+    hero.classList.remove('is-printing'); screen.classList.remove('is-printing');
+    document.fonts.ready.then(function () {
+      void hero.offsetWidth;
+      hero.classList.add('is-printing'); screen.classList.add('is-printing');
+    });
+  })();
+</script>
+</body>
+</html>
