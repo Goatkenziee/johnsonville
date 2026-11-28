@@ -1,4 +1,38 @@
-# Cutprint design system: "Cut, print."
+# Cutprint design system
+
+> ## Revision 2 — media first, no gimmicks (overrides everything below)
+>
+> Owner feedback on the first mockups: they read as AI-generated. The cause was decoration standing
+> in for real content. These rules win over any older section or mockup detail:
+>
+> 1. **No illustration, ever.** No SVG/CSS "scenes", silhouettes, fake film frames or drawn art.
+>    Every media slot shows real media (generated outputs, uploads, public showcase items). With no
+>    media yet, show a quiet dark frame (`bg-surface`) with one small icon and a plain label.
+> 2. **No faux-film decoration.** No perforations, edge-print text, grease-pencil circles, light leaks,
+>    grain overlays or "negative" effects. The film vocabulary survives only where it is the plain
+>    word for the thing (shot, scene, episode, take) — never as ornament.
+> 3. **Typography:** Archivo for everything — body/UI at normal width; big headlines at width
+>    112–125, weight 750–800, tight leading, used sparingly. Courier Prime appears **only** inside the
+>    Director's script view and Director chat (screenplay text). Prompt boxes use Archivo.
+> 4. **Look & density:** like a premium pro tool (Higgsfield / Runway / Linear grade): true black stage,
+>    big media grids with 4px gaps, tiles with 6px radius, 1px hairline borders, controls 6px radius,
+>    no shadows except menus/dialogs, no gradients as decoration, no glows, no emoji, no icon soup.
+>    One accent (Tungsten #FFB054) only on the primary action per view; Daylight #8FB6FF for
+>    selection and focus. Generous whitespace on marketing; dense but calm in the app.
+> 5. **Generation states** (`PrintFrame`): queued = dark frame + "Queued" (+ position); generating =
+>    the start frame or latest preview blurred and dimmed with a thin progress line + percentage;
+>    done = clean media, hover plays video; failed = dimmed + plain reason + "Not billed" + Retry.
+> 6. **Copy:** plain verbs. "Generate", "Generate 4 videos · 48 credits" is fine as a button with a
+>    clear cost; "Retry", "Download", "Upscale", "Extend". No jokes, no film puns in labels.
+> 7. **Landing:** a confident type-led hero (headline + one prompt field + primary button) over a
+>    **wall of real generated media** pulled from `/api/v1/explore` (autoplaying muted videos,
+>    masonry); if the wall is empty, show the product UI itself (a live, non-interactive composer +
+>    results preview) — not art. Then: how the Director works (real UI), model lineup as a clean
+>    list, pricing teaser, FAQ, footer.
+>
+> Mockups in `docs/design/mockups/` remain useful only for **layout and density** (sidebar, composer
+> column, results column, director studio arrangement). Ignore their illustrations and film ornament.
+
 
 A projection booth at night: **the picture is the only light.** Every take is born as a
 colour negative and is *printed* by a slit of tungsten light when it passes the check,

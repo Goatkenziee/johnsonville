@@ -410,6 +410,29 @@
   top: 10px;
 }
 
+/* Revision 2 (media first, no gimmicks): the Print shows real media only.
+   queued = quiet dark frame; developing = the start frame / last preview, blurred and dimmed,
+   with a thin tungsten progress line; printed = clean media; ng = dimmed + plain message. */
+.print.is-queued {
+  background: var(--booth);
+}
+.print.is-queued::after {
+  content: none;
+}
+.print.is-developing > .pos {
+  clip-path: none;
+  filter: blur(16px) brightness(0.5) saturate(0.7);
+  transform: scale(1.08);
+}
+.print.is-developing > .slit {
+  width: 1px;
+  box-shadow: 0 0 12px 1px rgb(255 176 84 / 0.55);
+}
+.print.is-ng::after {
+  background: rgb(0 0 0 / 0.55);
+  mix-blend-mode: normal;
+}
+
 /* Grease pencil: circled (approved) takes and struck (rejected) labels. */
 .circled {
   position: relative;

@@ -4,12 +4,11 @@ import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 
 /**
- * The Print — the signature element (docs/design/DESIGN_SYSTEM.md §5).
- * A take is film until it is printed:
- *   queued     raw stock (orange mask base, perforations, edge print)
- *   developing colour negative with a tungsten printing slit at `progress`
- *   printed    clean positive; hover plays video when `videoSrc` is set
- *   ng         fogged by a light leak, never billed
+ * Media frame with generation states (docs/design/DESIGN_SYSTEM.md, Revision 2).
+ *   queued     quiet dark frame + label
+ *   developing start frame / preview blurred and dimmed, thin tungsten progress line at `progress`
+ *   printed    clean media; hover plays video when `videoSrc` is set
+ *   ng         dimmed, plain failure message, "not billed"
  */
 export type PrintState = "queued" | "developing" | "printed" | "ng";
 
@@ -119,27 +118,12 @@ export function PrintFrame({
               />
             ) : null}
           </div>
-          {state === "developing" && (
-            <div className="plate neg" aria-hidden>
-              {imageSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageSrc} alt="" loading="lazy" draggable={false} />
-              ) : (
-                <div className="h-full w-full bg-mask" />
-              )}
-            </div>
-          )}
           <div className="slit" aria-hidden />
         </>
       )}
-      {grain && state !== "printed" ? <div className="grain" aria-hidden /> : null}
-      <div className="stock top" aria-hidden />
-      <div className="stock bottom" aria-hidden />
-      {edge ? (
-        <div className="edge" aria-hidden>
-          {edge}&nbsp;&nbsp;&nbsp;&nbsp;{edge}
-        </div>
-      ) : null}
+      {/* `edge` and `grain` are accepted for API compatibility but not rendered (Revision 2). */}
+      {void edge}
+      {void grain}
       {label ? <div className="state">{label}</div> : null}
       {badge && state === "printed" ? (
         <div className="absolute right-2.5 top-2.5 z-[6] inline-flex h-6 items-center gap-1 rounded-[3px] bg-black/70 px-2 text-xs font-semibold t-data">
@@ -148,8 +132,8 @@ export function PrintFrame({
       ) : null}
       {state === "ng" ? (
         <div className="absolute inset-x-2.5 bottom-2.5 z-[6] text-xs font-semibold">
-          <span className="struck">Failed the check</span>
-          <span className="ml-2 text-muted">not billed</span>
+          <span className="text-fg">Failed the check</span>
+          <span className="ml-2 text-muted">Not billed</span>
         </div>
       ) : null}
       {overlay ? <div className="absolute inset-0 z-[7]">{overlay}</div> : null}
