@@ -107,7 +107,16 @@ export const api = {
   estimate: (body: { kind: TaskKind; modelId: string; params: GenerationParams }) =>
     http.post<EstimateDTO>("/generations/estimate", body),
   createGeneration: (body: CreateGenerationInput) => http.post<GenerationDTO>("/generations", body),
-  listGenerations: (q?: { modality?: "image" | "video" | "audio"; kind?: TaskKind; projectId?: string; cursor?: string; limit?: number }) =>
+  listGenerations: (q?: {
+    modality?: "image" | "video" | "audio";
+    kind?: TaskKind;
+    projectId?: string;
+    status?: "queued" | "running" | "succeeded" | "failed" | "canceled";
+    /** Hide takes the Director shot for productions (studio history only). */
+    excludeProductions?: boolean;
+    cursor?: string;
+    limit?: number;
+  }) =>
     http.get<Paginated<GenerationDTO>>("/generations", q),
   generation: (id: string) => http.get<GenerationDTO>(`/generations/${id}`),
   updateGeneration: (id: string, body: { isPublic?: boolean; projectId?: string | null }) =>
