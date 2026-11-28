@@ -7,7 +7,7 @@ import "server-only";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { assets, type AssetRow, type AssetSource } from "@/server/db/schema";
 import { extFromMime, keys, storage } from "@/server/storage";
@@ -15,6 +15,9 @@ import { enqueue } from "@/server/jobs/queue";
 import { publish } from "@/server/events/bus";
 import { newId } from "@/lib/ids";
 import type { AssetDTO, AssetKind } from "@/lib/types/generation";
+import { paginateByCreatedAt } from "./pagination";
+
+export { paginateByCreatedAt } from "./pagination";
 
 export interface NewAssetMeta {
   userId: string | null;
@@ -184,6 +187,34 @@ export async function toAssetDTO(asset: AssetRow): Promise<AssetDTO> {
 
 export async function toAssetDTOs(rows: AssetRow[]): Promise<AssetDTO[]> {
   return Promise.all(rows.map(toAssetDTO));
+}
+
+export interface ListAssetsQuery {
+  kind?: AssetKind;
+  source?: AssetSource;
+  projectId?: string;
+  generationId?: string;
+  limit?: number;
+  cursor?: Date | null;
+}
+
+/** The user's (non-deleted) assets, newest first, cursor-paginated by createdAt. */
+export async function listAssets(userId: string, q: ListAssetsQuery = {}): Promise<{ items: AssetDTO[]; nextCursor: string | null }> {
+  const page = await paginateByCreatedAt(q.limit ?? 30, q.cursor ?? null, (range) => {
+    const where = and(
+      eq(assets.userId, userId),
+      isNull(assets.deletedAt),
+      q.kind ? eq(assets.kind, q.kind) : undefined,
+      q.source ? eq(assets.source, q.source) : undefined,
+      q.projectId ? eq(assets.projectId, q.projectId) : undefined,
+      q.generationId ? eq(assets.generationId, q.generationId) : undefined,
+      range.before ? lt(assets.createdAt, range.before) : undefined,
+      range.from ? gte(assets.createdAt, range.from) : undefined,
+    );
+    const query = db.select().from(assets).where(where).orderBy(desc(assets.createdAt), desc(assets.id));
+    return range.limit === null ? query : query.limit(range.limit);
+  });
+  return { items: await toAssetDTOs(page.items), nextCursor: page.nextCursor };
 }
 
 /** Local file for ffmpeg/sharp (temp copy on S3). Always call cleanup(). */

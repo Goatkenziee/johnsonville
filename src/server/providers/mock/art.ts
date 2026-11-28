@@ -6,7 +6,7 @@ import "server-only";
  * then rasterized by sharp with film grain. Everything is seeded by the prompt hash so the
  * same prompt + seed always produces the same frame.
  */
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { Rng, clamp, escapeXml, hashString, mentions, wrapText } from "./util";
 
 export type SceneKind =
@@ -673,7 +673,7 @@ function sceneSvg(opts: StillOptions, scene: SceneSpec): string {
 }
 
 /** Monochrome gaussian grain composited with soft-light (cheap, looks like film stock). */
-async function withGrain(img: sharp.Sharp, width: number, height: number, strength: number, seed: number): Promise<sharp.Sharp> {
+async function withGrain(img: Sharp, width: number, height: number, strength: number, seed: number): Promise<Sharp> {
   if (strength <= 0) return img;
   // libvips' gaussian noise is not seedable; jitter the mean by the seed for variety.
   const sigma = 8 + 22 * clamp(strength, 0, 1);
