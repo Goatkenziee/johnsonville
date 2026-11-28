@@ -301,7 +301,6 @@ describe("request mappers (table-driven over every route)", () => {
       }
     }
     expect(problems).toEqual([]);
-    console.log("WP2 mapper check", { checked, typed });
     expect(checked).toBeGreaterThan(150);
     expect(typed).toBeGreaterThan(60);
   });
