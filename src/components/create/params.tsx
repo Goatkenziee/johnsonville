@@ -25,8 +25,14 @@ export function resolutionLabel(r: Resolution): string {
 }
 
 /** Durations the length control offers for a model. */
-export function lengthOptions(c: { durations?: number[]; maxDurationSec?: number }): number[] {
-  if (c.durations?.length) return [...c.durations].sort((a, b) => a - b).slice(0, 5);
+export function lengthOptions(c: { durations?: number[]; maxDurationSec?: number }, current?: number | null): number[] {
+  if (c.durations?.length) {
+    const preferred = [5, 10, 8, 15, 4, 6, 3, 12, 20];
+    const pick = preferred.filter((d) => c.durations!.includes(d)).slice(0, 4);
+    for (const d of c.durations) if (pick.length < 4 && !pick.includes(d)) pick.push(d);
+    if (current && c.durations.includes(current) && !pick.includes(current)) pick[pick.length - 1] = current;
+    return pick.sort((a, b) => a - b);
+  }
   const max = c.maxDurationSec ?? 10;
   return [3, 5, 8, 10, 15, 20].filter((d) => d <= max).slice(0, 4);
 }
@@ -38,7 +44,7 @@ export function ParamControls({ composer, only, className }: { composer: UseComp
   const video = s.modality === "video";
   const ids = { len: React.useId(), asp: React.useId(), tk: React.useId(), q: React.useId(), snd: React.useId() };
 
-  const durations = video ? lengthOptions(caps) : [];
+  const durations = video ? lengthOptions(caps, s.durationSec) : [];
   const aspects = React.useMemo(() => {
     const all = caps.aspectRatios?.length ? caps.aspectRatios : (["16:9", "9:16", "1:1"] as AspectRatio[]);
     const ordered = ASPECT_ORDER.filter((a) => all.includes(a)).slice(0, 4);

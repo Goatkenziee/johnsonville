@@ -354,7 +354,7 @@ export const APPS: AppTemplate[] = [
     category: "Talking & audio",
     kind: "talking-avatar",
     modelId: "omnihuman-2",
-    inputs: [img("reference", "Portrait"), aud("source_audio", "Voice audio (or leave empty and type a script)", false)],
+    inputs: [img("reference", "Portrait"), aud("source_audio", "Voice audio")],
     params: {},
     promptTemplate: "{{emotion}} delivery, natural head movement and blinking, expressive face.",
     fields: [{ key: "emotion", label: "Emotion", type: "select", options: ["Warm", "Excited", "Serious", "Calm", "Funny"] }],
