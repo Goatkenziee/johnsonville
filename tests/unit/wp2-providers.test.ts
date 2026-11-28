@@ -292,9 +292,9 @@ describe("higgsfield adapter", () => {
   });
 
   it("gives identical idempotency keys for identical bodies and maps errors", async () => {
-    const a = hf.default && (await import("@/server/providers/higgsfield")).higgsfieldIdempotencyKey("gen_1", "x/y", { b: 1, a: 2 });
-    const b = (await import("@/server/providers/higgsfield")).higgsfieldIdempotencyKey("gen_1", "x/y", { a: 2, b: 1 });
-    const c = (await import("@/server/providers/higgsfield")).higgsfieldIdempotencyKey("gen_1", "x/y", { a: 3, b: 1 });
+    const a = hf.higgsfieldIdempotencyKey("gen_1", "x/y", { b: 1, a: 2 });
+    const b = hf.higgsfieldIdempotencyKey("gen_1", "x/y", { a: 2, b: 1 });
+    const c = hf.higgsfieldIdempotencyKey("gen_1", "x/y", { a: 3, b: 1 });
     expect(a).toBe(b);
     expect(a).not.toBe(c);
 
