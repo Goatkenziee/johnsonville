@@ -86,6 +86,17 @@ export function motionShape(p: Pick<Preset, "id" | "category">): Shape {
 
 const ARROW = "M0 0 L-5 -3 M0 0 L-5 3";
 
+/** A straight arrow with its head at (x2, y2). */
+function Arrow({ x1, y1, x2, y2, s }: { x1: number; y1: number; x2: number; y2: number; s: React.SVGProps<SVGPathElement> }) {
+  const a = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  return (
+    <>
+      <path d={`M${x1} ${y1} L${x2} ${y2}`} {...s} />
+      <path d="M0 0 L-3.2 -2.2 M0 0 L-3.2 2.2" transform={`translate(${x2} ${y2}) rotate(${a})`} {...s} />
+    </>
+  );
+}
+
 /** White line diagram of a camera move (overlay on tiles). Decorative: aria-hidden. */
 export function MoveDiagram({ preset, className }: { preset: Pick<Preset, "id" | "category">; className?: string }) {
   const shape = motionShape(preset);
@@ -102,29 +113,25 @@ export function MoveDiagram({ preset, className }: { preset: Pick<Preset, "id" |
       );
       break;
     case "in":
+    case "out": {
+      const zoom = /zoom|vertigo|rack|snap/.test(preset.id);
+      const inward = shape === "in";
+      // Four diagonal arrows from the outer frame toward the inner one (or back out).
+      const pairs: Array<[number, number, number, number]> = [
+        [15, 8, 23, 13],
+        [49, 8, 41, 13],
+        [15, 28, 23, 23],
+        [49, 28, 41, 23],
+      ];
       body = (
         <>
-          <rect x="14" y="7" width="36" height="22" rx="1" {...s} strokeOpacity={0.4} />
-          <rect x="24" y="13" width="16" height="10" rx="1" {...s} />
-          <path d="M16 9 L23 12.5" {...s} />
-          <path d="M48 9 L41 12.5" {...s} />
-          <path d="M16 27 L23 23.5" {...s} />
-          <path d="M48 27 L41 23.5" {...s} />
+          <rect x="12" y="6" width="40" height="24" rx="1" {...s} strokeOpacity={inward ? 0.35 : 1} strokeDasharray={zoom ? "2 2" : undefined} />
+          <rect x="25" y="14" width="14" height="8" rx="1" {...s} strokeOpacity={inward ? 1 : 0.35} strokeDasharray={zoom ? "2 2" : undefined} />
+          {pairs.map(([x1, y1, x2, y2], i) => (inward ? <Arrow key={i} x1={x1} y1={y1} x2={x2} y2={y2} s={s} /> : <Arrow key={i} x1={x2} y1={y2} x2={x1} y2={y1} s={s} />))}
         </>
       );
       break;
-    case "out":
-      body = (
-        <>
-          <rect x="24" y="13" width="16" height="10" rx="1" {...s} strokeOpacity={0.4} />
-          <rect x="14" y="7" width="36" height="22" rx="1" {...s} />
-          <path d="M23 12.5 L17 9.5" {...s} />
-          <path d="M41 12.5 L47 9.5" {...s} />
-          <path d="M23 23.5 L17 26.5" {...s} />
-          <path d="M41 23.5 L47 26.5" {...s} />
-        </>
-      );
-      break;
+    }
     case "left":
     case "right": {
       const dir = shape === "left" ? -1 : 1;
