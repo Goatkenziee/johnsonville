@@ -1,0 +1,68 @@
+# Production-like local stack: Postgres + MinIO (S3) + web + 2 workers.
+#   cp .env.example .env   # add provider keys (optional)
+#   docker compose up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: everreel
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio-secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "until mc alias set local http://minio:9000 minio minio-secret; do sleep 1; done;
+      mc mb -p local/everreel; exit 0"
+
+  web:
+    build: .
+    env_file: [.env]
+    environment: &appenv
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/everreel
+      STORAGE_DRIVER: s3
+      S3_BUCKET: everreel
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minio
+      S3_SECRET_ACCESS_KEY: minio-secret
+      S3_FORCE_PATH_STYLE: "true"
+      WORKER_MODE: external
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me-to-a-long-random-string-0123456789}
+    ports: ["3000:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+    volumes: [appdata:/data]
+
+  worker:
+    build: .
+    command: ["pnpm", "worker"]
+    env_file: [.env]
+    environment: *appenv
+    deploy: { replicas: 2 }
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+    volumes: [appdata:/data]
+
+volumes:
+  pgdata:
+  miniodata:
+  appdata:
