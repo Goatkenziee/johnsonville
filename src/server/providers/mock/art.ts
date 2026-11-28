@@ -687,8 +687,68 @@ async function withGrain(img: Sharp, width: number, height: number, strength: nu
   return sharp(base).composite([{ input: noise, blend: "soft-light" }]);
 }
 
-/** Render a cinematic still for `prompt` as an encoded image buffer. */
+function escapeXml(t: string): string {
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function wrapWords(text: string, maxChars: number, maxLines: number): string[] {
+  const words = text.replace(/\s+/g, " ").trim().split(" ");
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    if ((line + " " + w).trim().length > maxChars && line) {
+      lines.push(line);
+      line = w;
+      if (lines.length === maxLines) break;
+    } else {
+      line = (line + " " + w).trim();
+    }
+  }
+  if (lines.length < maxLines && line) lines.push(line);
+  const used = lines.join(" ").length;
+  if (used < text.trim().length && lines.length) lines[lines.length - 1] = lines[lines.length - 1]!.replace(/[.,;:]?$/, "…");
+  return lines;
+}
+
+/**
+ * Offline preview card for `prompt`: a quiet, honest placeholder (dark tinted field, the
+ * prompt set large, small labels) — clearly not a real render. Real models replace it as
+ * soon as a provider key is configured.
+ */
 export async function renderStill(opts: StillOptions): Promise<Buffer> {
+  const W = opts.width;
+  const H = opts.height;
+  const { primary, secondary } = promptColors(opts.prompt || "untitled", opts.seed);
+  const a = mixHex("#0b0a09", primary, 0.22);
+  const b = mixHex("#050505", secondary, 0.14);
+  const unit = Math.min(W, H);
+  const pad = Math.round(unit * 0.075);
+  const fontSize = Math.max(14, Math.round(unit * (W >= H ? 0.064 : 0.07)));
+  const maxChars = Math.max(12, Math.floor((W - pad * 2) / (fontSize * 0.62)));
+  const lines = wrapWords(opts.prompt || "Untitled", maxChars, 4);
+  const lineH = Math.round(fontSize * 1.12);
+  const blockH = lines.length * lineH;
+  const top = Math.round(H / 2 - blockH / 2 + fontSize * 0.8);
+  const small = Math.max(10, Math.round(unit * 0.026));
+  const text = lines
+    .map((l, i) => `<text x="${pad}" y="${top + i * lineH}" font-size="${fontSize}" font-weight="700" letter-spacing="-0.5" fill="#F3EEE6">${escapeXml(l)}</text>`)
+    .join("");
+  const slate = opts.caption ? escapeXml([opts.caption.slate, opts.caption.slateRight].filter(Boolean).join("   ")) : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#bg)"/>
+  <rect x="${pad}" y="${pad}" width="${Math.round(unit * 0.012)}" height="${Math.round(unit * 0.012)}" fill="#FFB054"/>
+  <text x="${pad + Math.round(unit * 0.03)}" y="${pad + Math.round(small * 0.95)}" font-size="${small}" font-weight="600" fill="#A9A298" font-family="DejaVu Sans, Arial, sans-serif">Offline preview</text>
+  <g font-family="DejaVu Sans, Arial, sans-serif">${text}</g>
+  <text x="${pad}" y="${H - pad}" font-size="${small}" fill="#968F85" font-family="DejaVu Sans, Arial, sans-serif">${slate || "Add a provider key for real renders"}</text>
+  <text x="${W - pad}" y="${H - pad}" font-size="${small}" fill="#968F85" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif">${W}×${H}</text>
+</svg>`;
+  const img = sharp(Buffer.from(svg), { density: 72 }).resize(W, H, { fit: "fill" });
+  return opts.format === "png" ? img.png({ compressionLevel: 6 }).toBuffer() : img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+}
+
+/** Legacy procedural scene renderer (kept for reference; not used). */
+export async function renderSceneStill(opts: StillOptions): Promise<Buffer> {
   const scene = describeScene(opts.prompt, opts.seed);
   const svg = sceneSvg(opts, scene);
   let img = sharp(Buffer.from(svg), { density: 72 }).resize(opts.width, opts.height, { fit: "fill" });
