@@ -222,7 +222,7 @@ export function LibraryView() {
           {q.isLoading ? (
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6" aria-busy aria-label="Loading library">
               {Array.from({ length: 12 }, (_, i) => (
-                <Skeleton key={i} className="aspect-square rounded-[6px]" />
+                <Skeleton key={i} className="aspect-video rounded-[6px]" />
               ))}
             </div>
           ) : q.isError ? (
@@ -356,7 +356,7 @@ function AssetTile({ a, selected, selecting, onToggle, onOpen }: { a: AssetDTO; 
         className={cn("block w-full rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", selected && "ring-2 ring-grade ring-offset-2 ring-offset-background")}
       >
         {a.kind === "audio" ? (
-          <span className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-surface p-3">
+          <span className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-surface p-3">
             <audio src={a.url} controls preload="none" className="w-full" onClick={(e) => e.stopPropagation()} />
             <span className="truncate text-xs text-muted">{a.title ?? "Audio"}</span>
           </span>
@@ -365,7 +365,7 @@ function AssetTile({ a, selected, selecting, onToggle, onOpen }: { a: AssetDTO; 
             state="printed"
             imageSrc={thumb}
             videoSrc={a.kind === "video" ? a.url : null}
-            aspect="1 / 1"
+            aspect="16 / 9"
             alt=""
             badge={a.kind === "video" && a.durationMs ? formatDuration(a.durationMs) : undefined}
             className="overflow-hidden rounded-[6px]"

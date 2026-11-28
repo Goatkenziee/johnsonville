@@ -89,7 +89,7 @@ const ARROW = "M0 0 L-5 -3 M0 0 L-5 3";
 /** White line diagram of a camera move (overlay on tiles). Decorative: aria-hidden. */
 export function MoveDiagram({ preset, className }: { preset: Pick<Preset, "id" | "category">; className?: string }) {
   const shape = motionShape(preset);
-  const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.25, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const frame = <rect x="22" y="12" width="20" height="12" rx="1" {...s} strokeOpacity={0.55} />;
   let body: React.ReactNode;
   switch (shape) {
@@ -275,7 +275,7 @@ export function PresetTile({
         ) : null}
         {preset.kind === "camera" ? (
           <span className={cn("absolute inset-0 grid place-items-center", (preview || still) && "bg-black/25")}>
-            <MoveDiagram preset={preset} className={size === "sm" ? "h-[60%] w-auto" : "h-[56%] w-auto"} />
+            <MoveDiagram preset={preset} className={size === "sm" ? "h-[58%] w-auto" : "h-[46%] w-auto"} />
           </span>
         ) : !preview && !still ? (
           <span className="absolute inset-0 grid place-items-center px-2 text-center text-[11px] font-medium text-subtle">{preset.category}</span>

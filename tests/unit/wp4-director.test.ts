@@ -35,7 +35,7 @@ async function ensureTestModels(): Promise<void> {
   const all: ModelDef[] = [...BASE_MODELS, ...PROVIDER_CATALOGS.flatMap((c) => c.models ?? [])];
   const has = (kind: string) => all.some((m) => m.kinds.includes(kind as never));
   const extra: ModelDef[] = [];
-  const base = { vendor: "Test", description: "test model", tags: [], capabilities: {}, routes: [], quality: 3, speed: 3 } as const;
+  const base = { vendor: "Test", description: "test model", tags: [] as string[], capabilities: {}, routes: [], quality: 3, speed: 3 };
   if (!has("text-to-speech")) extra.push({ ...base, id: "wp4-test-tts", name: "Test TTS", family: "test", modality: "audio", kinds: ["text-to-speech"], pricing: { unit: "1k_chars", credits: 1 } });
   if (!has("music")) extra.push({ ...base, id: "wp4-test-music", name: "Test Music", family: "test", modality: "audio", kinds: ["music"], pricing: { unit: "request", credits: 1 } });
   if (!has("sound-effect")) extra.push({ ...base, id: "wp4-test-sfx", name: "Test SFX", family: "test", modality: "audio", kinds: ["sound-effect"], pricing: { unit: "request", credits: 1 } });

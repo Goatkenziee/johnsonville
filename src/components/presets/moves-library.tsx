@@ -36,6 +36,8 @@ export function MovesLibrary({ initialTab = "camera" }: { initialTab?: Tab }) {
   const camera = usePresets("camera");
   const effects = usePresets("effect");
   const presets = tab === "camera" ? camera.presets : effects.presets;
+  // Tiles stay plain dark frames here: the diagram is the content. The drawer shows your
+  // latest image behind the selected move for scale.
   const still = useBackdrop();
   const models = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 5 * 60_000 });
 
@@ -87,7 +89,6 @@ export function MovesLibrary({ initialTab = "camera" }: { initialTab?: Tab }) {
           presets={presets}
           query={q}
           category={cat}
-          still={still}
           value={detail?.id}
           onSelect={setDetail}
           columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6"
@@ -111,7 +112,7 @@ export function MovesLibrary({ initialTab = "camera" }: { initialTab?: Tab }) {
                   <img src={still} alt="" className="absolute inset-0 size-full object-cover opacity-60" />
                 ) : null}
                 {detail.kind === "camera" ? (
-                  <span className="absolute inset-0 grid place-items-center">
+                  <span className={cn("absolute inset-0 grid place-items-center", (still || detail.previewUrl) && "bg-black/45")}>
                     <MoveDiagram preset={detail} className="h-1/2 w-auto" />
                   </span>
                 ) : null}
