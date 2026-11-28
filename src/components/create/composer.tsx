@@ -186,7 +186,7 @@ export function CreateComposer({ composer: c, onSubmitted, title, className, inS
                 {Array.from({ length: Math.min(maxRefs, s.references.length + 1) }, (_, i) => (
                   <FrameSlot
                     key={s.references[i]?.id ?? `empty-${i}`}
-                    label={`Reference ${i + 1}`}
+                    label="Reference"
                     aspect="1 / 1"
                     hint="Drop or paste"
                     value={s.references[i] ?? null}

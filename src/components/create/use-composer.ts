@@ -307,7 +307,7 @@ export function useComposer(init: ComposerInit): UseComposer {
       return `${model.name} can't do this. Pick another model`;
     }
     const needsPrompt = kind === "text-to-video" || kind === "text-to-image" || kind === "video-to-video" || kind === "image-edit";
-    if (needsPrompt && !state.prompt.trim()) return "Describe what happens in the shot";
+    if (needsPrompt && !state.prompt.trim()) return state.modality === "video" ? "Describe what happens in the shot" : "Describe the image";
     return null;
   }, [modelsQ.isLoading, model, modeModels.length, state, kind]);
 

@@ -80,7 +80,7 @@ export function ParamControls({ composer, only, className }: { composer: UseComp
           />
         </Field>
       ) : null}
-      {show("takes") ? (
+      {show("takes") && takes.length > 1 ? (
         <Field label={video ? "Takes" : "Images"} id={ids.tk}>
           <Seg
             aria-labelledby={ids.tk}
