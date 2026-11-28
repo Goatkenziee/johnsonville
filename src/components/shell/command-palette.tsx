@@ -64,11 +64,11 @@ export function CommandPalette({ open, onOpenChange, isAdmin }: { open: boolean;
           <Command.Item className={itemCls} onSelect={() => go("/app/director/new")} keywords={["film", "director", "start", "create"]}>
             <Clapperboard /> New production
           </Command.Item>
-          <Command.Item className={itemCls} onSelect={() => go("/app/video")} keywords={["shoot", "create"]}>
-            <Video /> Shoot a video
+          <Command.Item className={itemCls} onSelect={() => go("/app/video")} keywords={["shoot", "create", "clip"]}>
+            <Video /> Generate a video
           </Command.Item>
           <Command.Item className={itemCls} onSelect={() => go("/app/image")} keywords={["create", "still"]}>
-            <ImageIcon /> Make an image
+            <ImageIcon /> Generate an image
           </Command.Item>
           <Command.Item className={itemCls} onSelect={() => go("/app/billing")} keywords={["credits", "buy", "pack"]}>
             <CreditCard /> Top up credits

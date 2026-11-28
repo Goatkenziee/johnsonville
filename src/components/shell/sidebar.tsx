@@ -11,8 +11,8 @@ import { CreditsMeter } from "./credits-meter";
 import { NAV_GROUPS, isActive } from "./nav";
 
 export const NEW_ITEMS = [
-  { href: "/app/director/new", label: "Film with the Director" },
-  { href: "/app/video", label: "Video shot" },
+  { href: "/app/director/new", label: "Production with the Director" },
+  { href: "/app/video", label: "Video" },
   { href: "/app/image", label: "Image" },
   { href: "/app/characters?new=1", label: "Character" },
   { href: "/app/storyboards", label: "Storyboard" },
@@ -68,7 +68,7 @@ export function Sidebar({
           <button
             type="button"
             className={cn(
-              "mt-[18px] mb-3.5 flex h-8 items-center gap-2 rounded-md border border-input-border text-[13px] font-medium text-fg hover:border-subtle hover:bg-surface-2",
+              "mt-[18px] mb-3.5 flex h-8 items-center gap-2 rounded-md border border-border-strong text-[13px] font-medium text-fg hover:border-input-border hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               collapsed ? "mx-auto w-11 justify-center" : "mx-1 px-3",
             )}
             aria-label="New"
@@ -110,7 +110,7 @@ export function Sidebar({
                     aria-current={active ? "page" : undefined}
                     aria-label={collapsed ? it.label + (showTally ? `, ${onAirCount} on air` : "") : undefined}
                     className={cn(
-                      "relative flex h-[34px] items-center gap-[11px] rounded-md text-[13.5px] font-[520] text-muted no-underline transition-colors hover:bg-surface-2 hover:text-fg",
+                      "relative flex h-[34px] items-center gap-[11px] rounded-md text-[13.5px] font-[520] text-muted no-underline transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       collapsed ? "justify-center" : "px-2.5",
                       active && "bg-surface text-fg",
                     )}

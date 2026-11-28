@@ -214,7 +214,8 @@ export function autoEdit(input: AutoEditInput): Timeline {
         const asset = ttsAssets[i];
         const dur = asset?.durationMs ?? Math.max(900, Math.round((line.line.length / 14) * 1000));
         for (const cue of cuesFromWords(wordsOf(asset), at, { text: line.line, durationMs: dur })) {
-          subs.push({ id: `sub-${key}-${i}-${subs.length}`, type: "subtitle", startMs: cue.startMs, endMs: Math.min(cue.endMs, end + 1500), text: cue.text, speaker: nameOf(line.characterKey), shotId: shot.id });
+          const endMs = Math.min(cue.endMs, end + 1500);
+          if (endMs > cue.startMs) subs.push({ id: `sub-${key}-${i}-${subs.length}`, type: "subtitle", startMs: cue.startMs, endMs, text: cue.text, speaker: nameOf(line.characterKey), shotId: shot.id });
         }
         at += dur + (mode === "lipsync" ? 250 : GAP_MS);
       });
@@ -259,7 +260,7 @@ export function autoEdit(input: AutoEditInput): Timeline {
   if (prod.settings.render.titleCards && titleText && video.length) {
     const firstLen = Math.min(3500, Math.max(1500, (video[0]!.type === "video" ? video[0]!.outMs - video[0]!.inMs : video[0]!.durationMs) - 300));
     const style = prod.mode === "one_shot" || input.episodeIndex === 0 ? "title" : "chapter";
-    text.push({ id: "title", type: "text", startMs: 400, endMs: 400 + firstLen, text: prod.mode !== "one_shot" && input.episodeIndex > 0 ? `Episode ${input.episodeIndex + 1}\n${titleText}` : titleText, style, position: "center" });
+    text.push({ id: "title", type: "text", startMs: 400, endMs: 400 + firstLen, text: prod.mode !== "one_shot" && input.episodeIndex > 0 ? `Episode ${input.episodeIndex + 1} · ${titleText}` : titleText, style, position: "center" });
   }
 
   const tracks: Track[] = [

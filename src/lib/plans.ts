@@ -8,7 +8,7 @@ import type { CreditPackDTO, PlanDTO } from "@/lib/api/types";
 export interface Plan extends PlanDTO {
   /** One line under the plan name. */
   blurb: string;
-  /** Concurrent takes developing at once. */
+  /** Generations running at once. */
   concurrency: number;
   /** Director limits. */
   director: string;
@@ -41,7 +41,7 @@ export const PLANS: Plan[] = [
     director: "Films and series up to 10 episodes",
     features: [
       "1,500 credits every month",
-      "3 takes developing at once",
+      "3 generations at once",
       "Private by default, publish when you choose",
       "Unused plan credits roll over for one month",
       "Download originals without a watermark",
@@ -58,7 +58,7 @@ export const PLANS: Plan[] = [
     highlighted: true,
     features: [
       "5,000 credits every month",
-      "6 takes developing at once",
+      "6 generations at once",
       "One endless channel on air",
       "API and MCP access with the same balance",
       "Timeline export with stems and an edit list",
@@ -74,7 +74,7 @@ export const PLANS: Plan[] = [
     director: "Up to five channels on air",
     features: [
       "15,000 credits every month",
-      "12 takes developing at once",
+      "12 generations at once",
       "Five channels on air",
       "Priority in the render queue",
       "Shared projects and characters",
@@ -83,11 +83,11 @@ export const PLANS: Plan[] = [
 ];
 
 export const PACKS: CreditPackDTO[] = [
-  { id: "pack-500", name: "Short end", credits: 500, priceUsd: 6 },
-  { id: "pack-1500", name: "Half reel", credits: 1_500, priceUsd: 17 },
-  { id: "pack-5000", name: "Full reel", credits: 5_000, priceUsd: 52, bonusPercent: 4 },
-  { id: "pack-15000", name: "Two reels", credits: 15_000, priceUsd: 148, bonusPercent: 9 },
-  { id: "pack-50000", name: "Feature", credits: 50_000, priceUsd: 450, bonusPercent: 17 },
+  { id: "pack-500", name: "500 credits", credits: 500, priceUsd: 6 },
+  { id: "pack-1500", name: "1,500 credits", credits: 1_500, priceUsd: 17 },
+  { id: "pack-5000", name: "5,000 credits", credits: 5_000, priceUsd: 52, bonusPercent: 4 },
+  { id: "pack-15000", name: "15,000 credits", credits: 15_000, priceUsd: 148, bonusPercent: 9 },
+  { id: "pack-50000", name: "50,000 credits", credits: 50_000, priceUsd: 450, bonusPercent: 17 },
 ];
 
 export function getPlan(id: string | null | undefined): Plan {
