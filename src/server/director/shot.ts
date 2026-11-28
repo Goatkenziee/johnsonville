@@ -24,7 +24,7 @@ import { generationOutcomes, startGeneration, type GenOutcome } from "./gen";
 import { isFundingError, pauseForFunding } from "./lifecycle";
 import { keyframePromptFor, negativePromptFor, sfxPrompt, videoPromptFor } from "./prompts";
 import { qaShot } from "./qa";
-import { routeAudio, routeImage, routeVideo } from "./routing";
+import { routeAudio, routeImage, routeVideo, speaksNatively } from "./routing";
 import { addMessage, addShotGenerations, listShots, loadEpisode, loadProduction, loadShot, updateShot } from "./store";
 import { pickVoice } from "./voices";
 
@@ -292,8 +292,13 @@ async function stepClip(c: Ctx): Promise<JobOutcome | null> {
   let kind = c.state.clipKind ?? "text-to-video";
   if (!model.kinds.includes(kind)) kind = model.kinds.includes("image-to-video") && c.shot.keyframeAssetId ? "image-to-video" : "text-to-video";
   const spec = c.shot.spec;
-  const nativeDialogue = !!model.capabilities.nativeDialogue && spec.dialogue.length > 0 && c.prod.settings.audio.dialogue;
-  c.state.nativeDialogue = nativeDialogue;
+  // Dialogue audio was decided when the first model was routed (TTS already started or not).
+  const nativeDialogue = !!c.state.nativeDialogue && (await speaksNatively(c.prod.userId, model, kind));
+  if (c.state.nativeDialogue && !nativeDialogue) {
+    // Fell back to a model that can't speak: voice the lines with TTS on the next run.
+    c.state.nativeDialogue = false;
+    c.state.audioStarted = false;
+  }
   const inputs: InputRef[] = [];
   let baseTrimMs = 0;
   if (kind === "extend-video") {
@@ -589,7 +594,7 @@ export async function runShotJob(job: JobContext<ShotJobPayload>): Promise<JobOu
         c.state.clipModel = chosen.modelId;
         c.state.clipKind = chosen.kind;
         const m = getModel(chosen.modelId);
-        c.state.nativeDialogue = !!m?.capabilities.nativeDialogue && c.shot.spec.dialogue.length > 0 && prod.settings.audio.dialogue;
+        c.state.nativeDialogue = !!m && c.shot.spec.dialogue.length > 0 && prod.settings.audio.dialogue && (await speaksNatively(prod.userId, m, chosen.kind));
       }
       await startAudio(c);
       if (!c.shot.clipAssetId || c.state.clipGen) {

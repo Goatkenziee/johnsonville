@@ -150,6 +150,16 @@ export async function routeImage(
   return list;
 }
 
+/**
+ * Does this model really speak the dialogue? Native-dialogue models served by the offline
+ * mock provider render silent footage, so the TTS + lipsync path is used instead.
+ */
+export async function speaksNatively(userId: string, model: ModelDef, kind: TaskKind): Promise<boolean> {
+  if (!model.capabilities.nativeDialogue) return false;
+  const route = await selectRoute(userId, model, kind).catch(() => null);
+  return !!route && route.adapter.info.id !== "mock";
+}
+
 export type AudioRole = "tts" | "music" | "sfx" | "lipsync";
 const AUDIO_KINDS: Record<AudioRole, TaskKind[]> = {
   tts: ["text-to-speech"],
