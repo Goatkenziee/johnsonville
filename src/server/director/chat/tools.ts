@@ -112,12 +112,17 @@ async function opContext(shots: ShotRow[], timeline: Timeline): Promise<OpContex
  * through `st.publishJobId`.
  */
 async function saveAndRepublish(env: ToolEnv, st: Record<string, unknown>, ep: EpisodeRow, timeline: Timeline | null, what: string): Promise<ToolStep> {
-  if (!st.saved) {
-    if (timeline && ep.timelineId) await updateTimeline(ep.timelineId, env.userId, timeline);
-    st.saved = true;
-  }
-  const fresh = (await loadEpisode(ep.id)) ?? ep;
+  let fresh = (await loadEpisode(ep.id)) ?? ep;
   const label = epLabel(env.prod, fresh);
+  if (!st.saved) {
+    // The auto-editor rebuilds the timeline while editing: don't race it.
+    if (fresh.status === "editing" && !st.publishJobId) return fail(`${label[0]!.toUpperCase()}${label.slice(1)} is being cut right now; ask me again in a minute and I'll apply it to the finished cut.`, { episodeIndex: fresh.index });
+    // A render is in flight: let it finish, then apply the change and re-render.
+    if (fresh.status === "rendering") return waitStep();
+    if (timeline && fresh.timelineId) await updateTimeline(fresh.timelineId, env.userId, timeline);
+    st.saved = true;
+    fresh = (await loadEpisode(ep.id)) ?? fresh;
+  }
   if (!st.publishJobId) {
     if (fresh.status !== "published") {
       return done(`${what}. ${label[0]!.toUpperCase()}${label.slice(1)} isn't published yet, so the change goes into the cut being finished now.`, { episodeIndex: fresh.index });
