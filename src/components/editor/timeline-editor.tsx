@@ -118,7 +118,7 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
     future.current = [];
     lastEdit.current = null;
     bump();
-  }, []);
+  }, [bump]);
   const update = React.useCallback((fn: (t: Timeline) => Timeline) => {
     setTl((t) => fn(t));
     setSave((s) => (s === "conflict" ? s : "dirty"));
@@ -144,7 +144,7 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
     setSave((s) => (s === "conflict" ? s : "dirty"));
     lastEdit.current = null;
     bump();
-  }, []);
+  }, [bump]);
   const redo = React.useCallback(() => {
     const next = future.current.pop();
     if (!next) return;
@@ -152,7 +152,7 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
     setTl(next);
     setSave((s) => (s === "conflict" ? s : "dirty"));
     bump();
-  }, []);
+  }, [bump]);
 
   // ----------------------------------------------------------------- autosave
   const saving = React.useRef<Promise<boolean> | null>(null);

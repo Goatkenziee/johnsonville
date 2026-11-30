@@ -24,7 +24,7 @@ export function DirectorChat({ state }: { state: ProductionStateDTO }) {
   const [text, setText] = React.useState("");
   const [scope, setScope] = React.useState<Scope>("next_episode");
   const [pending, setPending] = React.useState<ProductionMessageDTO[]>([]);
-  const endRef = React.useRef<HTMLDivElement>(null);
+  const logRef = React.useRef<HTMLDivElement>(null);
   const status = STATUS_LABEL[production.status];
 
   const messages = React.useMemo(() => {
@@ -33,7 +33,8 @@ export function DirectorChat({ state }: { state: ProductionStateDTO }) {
   }, [state.messages, pending]);
 
   React.useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
   const send = useMutation({
@@ -69,7 +70,7 @@ export function DirectorChat({ state }: { state: ProductionStateDTO }) {
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Director conversation">
+      <div ref={logRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Director conversation">
         {messages.length === 0 ? (
           <p className="text-[13px] leading-relaxed text-subtle">The Director reports here as it works. Tell it what to change at any time, for example &ldquo;Make episode 2 rainier&rdquo; or &ldquo;Hold on the lighthouse keeper longer&rdquo;.</p>
         ) : (
@@ -79,7 +80,6 @@ export function DirectorChat({ state }: { state: ProductionStateDTO }) {
             ))}
           </ol>
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="border-t border-border p-3">
