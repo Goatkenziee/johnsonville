@@ -4,7 +4,7 @@ import type { AssetDTO } from "@/lib/api/types";
 import type { AudioClip, ImageClip, Timeline, VideoClip, Clip } from "@/lib/timeline/schema";
 import { cn } from "@/lib/utils";
 import { Clock, useClock } from "./clock";
-import { clipDur, clipEnd, laneOf } from "./model";
+import { clipEnd } from "./model";
 
 interface Props {
   timeline: Timeline;
@@ -243,4 +243,3 @@ function Overlays({ timeline, clock }: { timeline: Timeline; clock: Clock }) {
   );
 }
 
-export { clipDur, laneOf };

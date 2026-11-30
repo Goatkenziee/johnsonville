@@ -8,3 +8,4 @@ import "./media"; // asset.process (probe, thumbnails, posters, waveforms)
 import "./director"; // director.* — src/server/director
 import "./render"; // render.timeline, stream.publish — src/server/editor
 import "./maintenance"; // maintenance.* (cleanup, stale locks)
+import "./formats"; // format.analyze — src/server/formats

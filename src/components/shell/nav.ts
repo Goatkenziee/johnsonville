@@ -65,6 +65,7 @@ export const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 /** Account and other routes (palette + avatar menu). */
 export const ACCOUNT_ITEMS: Array<{ href: string; label: string; keywords?: string[] }> = [
+  { href: "/app/integrations", label: "Integrations", keywords: ["connect", "higgsfield", "mcp", "api keys", "providers", "byok", "claude"] },
   { href: "/app/settings?tab=profile", label: "Settings: profile", keywords: ["account", "name"] },
   { href: "/app/settings?tab=providers", label: "Settings: providers", keywords: ["keys", "byok", "api keys"] },
   { href: "/app/settings?tab=connections", label: "Settings: connections", keywords: ["mcp", "higgsfield", "oauth"] },
