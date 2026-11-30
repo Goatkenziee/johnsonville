@@ -31,7 +31,7 @@ export function TemplatesGallery() {
   const q = useApps();
   const [search, setSearch] = React.useState("");
   const [cat, setCat] = React.useState<string | null>(null);
-  const apps = q.data ?? [];
+  const apps = React.useMemo(() => q.data ?? [], [q.data]);
   const cats = React.useMemo(() => [...new Set(apps.map((a) => a.category))], [apps]);
   const shown = apps.filter((a) => (!cat || a.category === cat) && (!search || `${a.name} ${a.description}`.toLowerCase().includes(search.toLowerCase())));
   const grouped = cats.map((c) => [c, shown.filter((a) => a.category === c)] as const).filter(([, l]) => l.length);

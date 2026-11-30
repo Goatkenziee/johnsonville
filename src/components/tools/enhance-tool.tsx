@@ -125,7 +125,7 @@ function EnhanceTab({ tab, setTab, prefill }: { tab: Tab; setTab: (t: Tab) => vo
           ) : null}
           {tab === "edit" && src && src.kind === "image" ? (
             <Field label="Image" hint="Paint to limit the edit">
-              <MaskPainter image={src} onChange={setMask} />
+              <MaskPainter key={src.id} image={src} onChange={setMask} />
               <button type="button" onClick={() => { setSrc(null); setMask(null); }} className="mt-2 text-xs text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 Use a different image
               </button>

@@ -11,11 +11,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clapperboard, Film, LayoutGrid, Loader2, RotateCcw } from "lucide-react";
 import { Field, Seg } from "@/components/create/fields";
 import { useCast } from "@/components/create/script-box";
-import { Button, Textarea, toast } from "@/components/ui";
+import { Button, Textarea } from "@/components/ui";
 import { PrintFrame, printStateFor } from "@/components/media/print-frame";
 import { MediaLightbox } from "@/components/media/lightbox";
 import { useTakeActions } from "@/components/media/take-actions";
-import { api, qk } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import type { GenerationDTO } from "@/lib/api/types";
 import { presetsByKind } from "@/lib/presets";
 import type { GenerationParams } from "@/lib/types/generation";
@@ -61,15 +61,11 @@ export function StoryboardsTool() {
   const [styleId, setStyleId] = React.useState<string | null>(null);
   const [castIds, setCastIds] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
-  const [boards, setBoards] = React.useState<Board[]>([]);
-  const [activeId, setActiveId] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    const b = loadBoards();
-    setBoards(b);
-    setActiveId(b[0]?.id ?? null);
-  }, []);
-  const active = boards.find((b) => b.id === activeId) ?? null;
+  const stored = useQuery({ queryKey: ["storyboard-boards"], queryFn: loadBoards, staleTime: Infinity });
+  const [override, setBoards] = React.useState<Board[] | null>(null);
+  const boards = override ?? stored.data ?? [];
+  const [pickedId, setActiveId] = React.useState<string | null>(null);
+  const active = boards.find((b) => b.id === pickedId) ?? boards[0] ?? null;
 
   const params: GenerationParams = React.useMemo(() => ({ prompt, aspectRatio: "16:9", ...(styleId ? { styleId } : {}), ...(castIds.length ? { characterIds: castIds } : {}) }), [prompt, styleId, castIds]);
   const invalid = prompt.trim().length < 8 ? "Describe the story in a sentence or two." : !m.model ? "No image model is available." : null;
@@ -77,7 +73,7 @@ export function StoryboardsTool() {
   const run = async () => {
     if (!m.model) return;
     setBusy(true);
-    const seed = Math.floor(Math.random() * 1_000_000);
+    const seed = Date.now() % 1_000_000;
     const gens = await create(
       Array.from({ length: count }, (_, i) => ({
         kind: "text-to-image" as const,
@@ -175,7 +171,7 @@ function Board({ boards, active, onSelect, onReplace, onDirector }: { boards: Bo
   const regenerate = async (g: GenerationDTO, i: number) => {
     if (!active) return;
     setRegen(i);
-    const out = await create([{ kind: g.kind, modelId: g.modelId, params: { ...g.params, seed: Math.floor(Math.random() * 1_000_000) }, inputs: g.inputs, parentId: g.id, idempotencyKey: newBatchKey("rg") }], "Regenerating frame");
+    const out = await create([{ kind: g.kind, modelId: g.modelId, params: { ...g.params, seed: Date.now() % 1_000_000 }, inputs: g.inputs, parentId: g.id, idempotencyKey: newBatchKey("rg") }], "Regenerating frame");
     setRegen(null);
     if (out?.[0]) {
       onReplace(active.id, i, out[0].id);

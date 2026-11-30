@@ -16,6 +16,7 @@ import { cancelGeneration } from "@/server/generation";
 import { HttpError, badRequest, notFound } from "@/server/http";
 import { cancelJobsByRef, enqueue } from "@/server/jobs";
 import { deleteStream, endStream } from "@/server/editor";
+import { applyFormatToSettings, incrementFormatUses, requireFormat } from "@/server/formats";
 import { getModel } from "@/lib/models";
 import { newId } from "@/lib/ids";
 import {
@@ -105,7 +106,10 @@ async function ownedProduction(id: string, userId: string): Promise<ProductionRo
 
 export async function createProduction(userId: string, input: CreateProductionInput): Promise<ProductionRow> {
   const parsed = createProductionSchema.parse(input);
-  const settings = await validateOwnedRefs(userId, capSettings(parsed.settings));
+  // "Make videos like this": the format (own, public or built-in) shapes settings, planner prompts and cadence.
+  const format = parsed.formatId ? await requireFormat(parsed.formatId, userId) : null;
+  let settings = await validateOwnedRefs(userId, capSettings(parsed.settings));
+  if (format) settings = applyFormatToSettings(settings, format.spec);
   const title = parsed.title?.trim() || "Untitled production";
   const [row] = await db
     .insert(productions)
@@ -126,14 +130,16 @@ export async function createProduction(userId: string, input: CreateProductionIn
       budgetCredits: parsed.budgetCredits,
       autoApprove: parsed.autoApprove,
       settings,
+      formatId: format?.id ?? null,
       isPublic: parsed.isPublic,
       publicSlug: parsed.isPublic ? makeSlug(title) : null,
     })
     .returning();
   const prod = row!;
+  if (format) await incrementFormatUses(format.id);
   await addMessage(prod, {
     kind: "status",
-    content: `Production started: ${parsed.mode === "one_shot" ? "a" : parsed.mode === "series" ? "a series of" : "an endless series of"} ~${parsed.targetEpisodeSeconds}s ${parsed.format.replace(/_/g, " ")}${parsed.mode === "one_shot" ? "" : " episodes"} in ${parsed.aspectRatio}. Writing the story bible first.`,
+    content: `Production started: ${parsed.mode === "one_shot" ? "a" : parsed.mode === "series" ? "a series of" : "an endless series of"} ~${parsed.targetEpisodeSeconds}s ${parsed.format.replace(/_/g, " ")}${parsed.mode === "one_shot" ? "" : " episodes"} in ${parsed.aspectRatio}${format ? `, following the "${format.name}" format` : ""}. Writing the story bible first.`,
     data: { stage: "created" },
   });
   await kickTick(prod.id, userId);

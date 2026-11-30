@@ -21,6 +21,8 @@ import {
 import type { ProductionRow } from "@/server/db/schema";
 import { generateStructured, llmAvailable, type ImagePart } from "@/server/llm";
 import { z } from "zod";
+import type { FormatSpec } from "@/lib/director/format";
+import { resolveFormat } from "@/server/formats";
 import { mockBible, mockReview, mockScript, mockSummary, type LinkedCast } from "./mock-planner";
 import {
   EDITOR_SYSTEM,
@@ -29,11 +31,18 @@ import {
   SHOWRUNNER_SYSTEM,
   STORY_EDITOR_SYSTEM,
   cameraCatalog,
+  formatBrief,
   formatGuidance,
   memoryBlock,
 } from "./prompts";
 
-type Prod = Pick<ProductionRow, "prompt" | "title" | "format" | "mode" | "style" | "settings" | "targetEpisodeSeconds" | "maxEpisodes" | "aspectRatio">;
+type Prod = Pick<ProductionRow, "prompt" | "title" | "format" | "mode" | "style" | "settings" | "targetEpisodeSeconds" | "maxEpisodes" | "aspectRatio"> & Partial<Pick<ProductionRow, "userId" | "formatId">>;
+
+/** The FormatSpec the production follows (null when none / not visible). Every episode re-resolves it, so series and infinite runs stay in format. */
+async function productionFormat(prod: Prod): Promise<FormatSpec | null> {
+  if (!prod.formatId || !prod.userId) return null;
+  return (await resolveFormat(prod.formatId, prod.userId))?.spec ?? null;
+}
 
 function llmModel(prod: Pick<ProductionRow, "settings">): string | undefined {
   return prod.settings.models.llm || undefined;
@@ -44,9 +53,10 @@ function llmModel(prod: Pick<ProductionRow, "settings">): string | undefined {
 // ---------------------------------------------------------------------------
 
 export async function planBible(prod: Prod, ctx: { linked: LinkedCast[]; images: ImagePart[]; signal?: AbortSignal }): Promise<StoryBible> {
+  const formatSpec = await productionFormat(prod);
   if (!llmAvailable()) {
     return normalizeBible(
-      mockBible({ prompt: prod.prompt, title: prod.title, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes }),
+      mockBible({ prompt: prod.prompt, title: prod.title, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes, formatSpec }),
     );
   }
   const lines = [
@@ -56,6 +66,7 @@ export async function planBible(prod: Prod, ctx: { linked: LinkedCast[]; images:
     `Mode: ${prod.mode === "one_shot" ? "a single complete film" : prod.mode === "series" ? `a series of ${prod.maxEpisodes ?? "several"} episodes` : "an endless series that keeps generating new episodes"}`,
     `Episode length: about ${prod.targetEpisodeSeconds} seconds. Aspect ratio ${prod.aspectRatio}.`,
     prod.style ? `Requested visual style: ${prod.style}` : null,
+    formatSpec ? formatBrief(formatSpec, { targetSec: prod.targetEpisodeSeconds, stage: "bible" }) : null,
     `Dialogue language: ${prod.settings.language}`,
     ctx.linked.length ? `Linked cast (must appear with these names and looks):\n${ctx.linked.map((c) => `- ${c.name}: ${c.description}`).join("\n")}` : null,
     ctx.images.length ? "Reference images are attached (style references and cast references); match their look." : null,
@@ -111,16 +122,21 @@ export interface ScriptContext {
 
 export async function planEpisode(prod: Prod, bible: StoryBible, ctx: ScriptContext): Promise<EpisodeScript> {
   const target = prod.targetEpisodeSeconds;
+  const formatSpec = await productionFormat(prod);
   let script: EpisodeScript;
   if (!llmAvailable()) {
-    script = mockScript({ bible, episodeIndex: ctx.episodeIndex, targetSeconds: target, format: prod.format, memory: ctx.memory, steering: ctx.steering });
+    script = mockScript({ bible, episodeIndex: ctx.episodeIndex, targetSeconds: target, format: prod.format, memory: ctx.memory, steering: ctx.steering, formatSpec });
   } else {
-    const shotsHint = `${Math.max(2, Math.round(target / 7))}-${Math.max(3, Math.round(target / 3.5))}`;
+    const avgShot = formatSpec?.visual.shotLengthAvgSec;
+    const shotsHint = avgShot
+      ? `${Math.max(2, Math.round(target / (avgShot * 1.3)))}-${Math.max(3, Math.round(target / (avgShot * 0.7)))}`
+      : `${Math.max(2, Math.round(target / 7))}-${Math.max(3, Math.round(target / 3.5))}`;
     const prompt = [
       `STORY BIBLE (canonical; reuse identity text verbatim):\n${JSON.stringify(bible)}`,
       `STORY MEMORY:\n${memoryBlock(ctx.memory, ctx.provisional)}`,
       ctx.steering.length ? `STEERING NOTES FROM THE PRODUCER (apply them):\n${ctx.steering.map((s) => `- ${s}`).join("\n")}` : null,
       `FORMAT: ${prod.format}. ${formatGuidance(prod.format)}`,
+      formatSpec ? formatBrief(formatSpec, { targetSec: target, episodeIndex: ctx.episodeIndex, stage: "script" }) : null,
       `Write episode ${ctx.episodeIndex + 1}${prod.mode === "one_shot" ? " (the complete film)" : prod.maxEpisodes ? ` of ${prod.maxEpisodes}` : ""}. episodeIndex = ${ctx.episodeIndex}.`,
       `TARGET DURATION: ${target} seconds total (sum of shot durations within 10%), roughly ${shotsHint} shots. Aspect ratio ${prod.aspectRatio}.`,
       `Dialogue language: ${prod.settings.language}.`,

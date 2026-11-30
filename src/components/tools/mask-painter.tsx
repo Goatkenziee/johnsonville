@@ -17,16 +17,16 @@ export function MaskPainter({ image, onChange, className }: { image: AssetDTO; o
   const last = React.useRef<[number, number] | null>(null);
   const [size, setSize] = React.useState(48);
   const [erase, setErase] = React.useState(false);
-  const [dims, setDims] = React.useState<{ w: number; h: number } | null>(null);
   const [dirty, setDirty] = React.useState(false);
-
-  React.useEffect(() => {
+  const dims = React.useMemo(() => {
     const w = image.width ?? 1024;
     const h = image.height ?? 1024;
     const k = Math.min(1, 1536 / Math.max(w, h));
-    const cw = Math.round(w * k);
-    const ch = Math.round(h * k);
-    setDims({ w: cw, h: ch });
+    return { w: Math.round(w * k), h: Math.round(h * k) };
+  }, [image.width, image.height]);
+
+  React.useEffect(() => {
+    const { w: cw, h: ch } = dims;
     const m = document.createElement("canvas");
     m.width = cw;
     m.height = ch;
@@ -35,10 +35,9 @@ export function MaskPainter({ image, onChange, className }: { image: AssetDTO; o
     c.fillRect(0, 0, cw, ch);
     mask.current = m;
     history.current = [];
-    setDirty(false);
     onChange(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [image.id]);
+  }, [image.id, dims]);
 
   const redraw = React.useCallback(() => {
     const v = view.current;
