@@ -45,6 +45,12 @@ in `package.json` — there are no other repositories to download.
 - Set `BETTER_AUTH_SECRET` (48+ random characters) and `ENCRYPTION_KEY` (`openssl rand -base64 32`).
 - Set `ADMIN_EMAILS` to your email, then sign up with it to get the admin dashboard.
 - Set `MOCK_MODE=never` in production once real keys are in, so nobody gets offline previews by accident.
-- In Admin → Previews, run "Generate style previews" once so every style and preset shows a real sample video.
+- In Admin → Previews, run "Generate style previews" once so every style and preset shows a real sample video
+  (or run `pnpm previews` on a worker box; `--force` re-renders, `--only style:anime,preset:<id>` limits it).
+  It renders every visual style (a 4–6 s clip, or a narrated stills montage for the stills styles), the top 24
+  camera moves and the top 12 effects with the best configured models, billed to the admin account that starts
+  it (roughly 52 generations — check the estimate against your provider credit first). Without keys it renders
+  preview cards instead, so you can see the pipeline work; re-run it after adding keys. Results are served to
+  everyone by `GET /api/v1/styles` and `GET /api/v1/presets` (`previewUrl`).
 - Set provider spend limits (Anthropic, fal, ElevenLabs) and Stripe prices that keep a margin over provider cost (the catalog's credit prices assume ~30% margin).
 - Terms of service + content policy: users must own or have rights to reference videos they upload; generated likenesses of real people need consent.

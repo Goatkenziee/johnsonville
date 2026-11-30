@@ -14,6 +14,7 @@
     "db:migrate": "tsx --tsconfig tsconfig.scripts.json scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "seed": "tsx --tsconfig tsconfig.scripts.json scripts/seed.ts",
+    "previews": "tsx --tsconfig tsconfig.scripts.json scripts/generate-previews.ts",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off"
   },
