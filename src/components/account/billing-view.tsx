@@ -64,7 +64,7 @@ export function BillingView() {
 
       <section id="packs" aria-labelledby="packs-h" className="mb-10 scroll-mt-6">
         <h2 id="packs-h" className="mb-3 text-[16px] font-semibold">Credit packs</h2>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {data.packs.map((p) => (
             <li key={p.id}>
               <Card className="flex h-full flex-col gap-3 p-4">

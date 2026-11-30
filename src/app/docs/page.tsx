@@ -23,7 +23,7 @@ function Code({ children }: { children: string }) {
 
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="t-title mb-4 scroll-mt-24 border-t border-border pt-10 text-[26px] first:border-t-0 first:pt-0">
+    <h2 id={id} className="t-title mb-4 scroll-mt-24 border-t border-border pt-10 text-[26px] text-fg first:border-t-0 first:pt-0">
       {children}
     </h2>
   );

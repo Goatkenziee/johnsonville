@@ -142,6 +142,10 @@ export async function updateShot(id: string, patch: ShotPatch): Promise<ShotRow 
       id,
       data: { productionId: row.productionId, episodeId: row.episodeId, status: row.status, index: row.index },
     });
+    // The episode's progress bar moves whenever a shot lands.
+    if (patch.status && ["ready", "failed", "skipped"].includes(patch.status)) {
+      publish({ type: "episode.updated", userId: row.userId, id: row.episodeId, data: { productionId: row.productionId, shotId: row.id, shotStatus: row.status } });
+    }
   }
   return row ?? null;
 }

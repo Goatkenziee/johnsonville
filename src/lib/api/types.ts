@@ -260,6 +260,16 @@ export interface EpisodeDTO {
   reviews: EditReview[];
   publishedAt: string | null;
   error: string | null;
+  /** Length the user asked for (production.targetEpisodeSeconds). */
+  targetSeconds: number;
+  /** Seconds of picture already produced (sum of ready shot durations; final length once published). */
+  producedSeconds: number;
+  /** 0..1 weighted: script 10%, shots 70%, edit 10%, render 10%. */
+  progress: number;
+  /** Human label of the current stage ("Filming 3/8 shots"). */
+  stage: string;
+  shotsReady: number;
+  shotsTotal: number;
 }
 
 export interface ProductionMessageDTO {
@@ -267,8 +277,27 @@ export interface ProductionMessageDTO {
   role: "user" | "director" | "system";
   kind: "chat" | "steer" | "action" | "status" | "milestone" | "error" | "approval";
   content: string;
+  /**
+   * Free-form data. Chat action chips carry `{ tool, status: "running" | "done" | "failed",
+   * assetIds?, episodeIndex? }`; user chat messages `{ chat: true, assetIds?, modelId? }`.
+   */
   data: Record<string, unknown> | null;
+  /** Assets referenced by `data.assetIds` / `data.renderAssetId` (images / clips shown inline in the chat). */
+  assets?: AssetDTO[];
   createdAt: string;
+}
+
+/** POST /api/v1/productions/:id/chat */
+export interface DirectorChatInput {
+  message: string;
+  /** Attached images / clips (references for the request). */
+  assetIds?: string[];
+  /** Model the user picked for this request (any catalog model). */
+  modelId?: string;
+}
+export interface DirectorChatAcceptedDTO {
+  messageId: string;
+  jobId: string;
 }
 
 export interface CastMemberDTO {
