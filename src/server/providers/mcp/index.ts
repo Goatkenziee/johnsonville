@@ -339,7 +339,7 @@ async function submit(req: ProviderRequest, ctx: ProviderContext): Promise<Submi
   const body = toolResultJson(res);
   if (res.isError || (typeof body.error === "string" && body.error)) {
     const text = (typeof body.error === "string" && body.error) || toolResultText(res) || "the server refused the request";
-    if (isCleanRefusal({ isErrorText: text }) || res.isError) await releaseSubmit(ctx.generationId);
+    if (isCleanRefusal({ isErrorText: text })) await releaseSubmit(ctx.generationId);
     throw new ProviderError(`${LABEL}: ${text}`.slice(0, 800), false);
   }
 
