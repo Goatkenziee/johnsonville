@@ -91,7 +91,8 @@ function normalizeError(err: unknown): Error {
   return err instanceof Error ? err : new Error(String(err));
 }
 
-async function dropSession(id: string): Promise<void> {
+/** Close and forget the pooled session of one connection. */
+export async function closeMcpSession(id: string): Promise<void> {
   const entry = pool.get(id);
   pool.delete(id);
   if (!entry) return;
@@ -106,7 +107,7 @@ async function dropSession(id: string): Promise<void> {
 
 /** Close every pooled session (tests / shutdown). */
 export async function closeAllMcpSessions(): Promise<void> {
-  await Promise.all([...pool.keys()].map((id) => dropSession(id)));
+  await Promise.all([...pool.keys()].map((id) => closeMcpSession(id)));
 }
 
 /**
@@ -136,13 +137,13 @@ export async function withMcpClient<T>(connectionId: string, fn: (client: Client
     return await fn(session.client);
   } catch (err) {
     const e = normalizeError(err);
-    await dropSession(row.id);
+    await closeMcpSession(row.id);
     if (e instanceof McpAuthRequiredError) await setConnectionStatus(row.id, "error", e.message);
     throw e;
   } finally {
     session.busy--;
     if (session.busy === 0 && pool.get(row.id) === entry) {
-      session.timer = setTimeout(() => void dropSession(row.id), IDLE_CLOSE_MS);
+      session.timer = setTimeout(() => void closeMcpSession(row.id), IDLE_CLOSE_MS);
       session.timer.unref?.();
     }
   }

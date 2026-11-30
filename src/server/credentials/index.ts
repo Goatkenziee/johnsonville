@@ -26,7 +26,8 @@ const TEST_TIMEOUT_MS = 20_000;
 
 /** Validate a provider id from a URL segment (mock and unknown providers are 404). */
 export function credentialProvider(provider: string): { id: ProviderId; adapter: ProviderAdapter } {
-  if (provider === "mock" || !(PROVIDER_IDS as readonly string[]).includes(provider)) throw notFound("Provider");
+  // "mcp" is configured through MCP connections (src/server/mcp), not key fields.
+  if (provider === "mock" || provider === "mcp" || !(PROVIDER_IDS as readonly string[]).includes(provider)) throw notFound("Provider");
   const id = provider as ProviderId;
   const adapter = getProvider(id);
   if (!adapter) throw notFound("Provider");
@@ -80,7 +81,7 @@ export async function listCredentials(userId: string): Promise<CredentialDTO[]> 
   ]);
   const byProvider = new Map(own.map((r) => [r.provider, r]));
   return listProviders()
-    .filter((a) => a.info.id !== "mock")
+    .filter((a) => a.info.id !== "mock" && a.info.id !== "mcp")
     .map((a) => toDTO(a, byProvider.get(a.info.id), platform.has(a.info.id) || !!a.envCredentials()))
     .sort((a, b) => a.label.localeCompare(b.label));
 }

@@ -1,5 +1,5 @@
 import { env } from "@/server/env";
-import { errorResponse, json } from "@/server/http";
+import { errorResponse } from "@/server/http";
 import { buildOpenApiDocument } from "./spec";
 
 let cached: { url: string; body: string } | null = null;
@@ -22,5 +22,5 @@ export async function GET(): Promise<Response> {
 }
 
 export function OPTIONS(): Response {
-  return json(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS" } });
+  return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS" } });
 }
