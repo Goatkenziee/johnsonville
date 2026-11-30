@@ -109,10 +109,10 @@ export function MovesLibrary({ initialTab = "camera" }: { initialTab?: Tab }) {
                   )
                 ) : still ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={still} alt="" className="absolute inset-0 size-full object-cover opacity-60" />
+                  <img src={still} alt="" className="absolute inset-0 size-full object-cover opacity-50 blur-[2px]" />
                 ) : null}
                 {detail.kind === "camera" ? (
-                  <span className={cn("absolute inset-0 grid place-items-center", (still || detail.previewUrl) && "bg-black/45")}>
+                  <span className={cn("absolute inset-0 grid place-items-center", (still || detail.previewUrl) && "bg-black/55")}>
                     <MoveDiagram preset={detail} className="h-1/2 w-auto" />
                   </span>
                 ) : null}

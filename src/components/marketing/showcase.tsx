@@ -110,7 +110,7 @@ function DetailDialog({ g, signedIn, onClose }: { g: GenerationDTO | null; signe
   const slate: Array<[string, React.ReactNode]> = g
     ? [
         ["Model", g.modelName],
-        ["Type", g.kind.replace(/-/g, " ")],
+        ["Type", (() => { const s = g.kind.replace(/-/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); })()],
         ...(g.params.aspectRatio ? [["Frame", <span key="f" className="t-data">{g.params.aspectRatio}</span>] as [string, React.ReactNode]] : []),
         ...(out?.durationMs ? [["Length", <span key="l" className="t-data">{formatDuration(out.durationMs)}</span>] as [string, React.ReactNode]] : []),
         ...(out?.width && out?.height
@@ -143,7 +143,7 @@ function DetailDialog({ g, signedIn, onClose }: { g: GenerationDTO | null; signe
                 {slate.map(([k, v]) => (
                   <div key={k} className="bg-elevated px-3 py-2">
                     <dt className="text-[11.5px] text-subtle">{k}</dt>
-                    <dd className="mt-0.5 truncate capitalize text-fg">{v}</dd>
+                    <dd className="mt-0.5 truncate text-fg">{v}</dd>
                   </div>
                 ))}
               </dl>
