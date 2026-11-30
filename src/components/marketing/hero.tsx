@@ -95,10 +95,10 @@ function MediaWall({ items }: { items: GenerationDTO[] }) {
         ratio={ratioOf}
         minColumn={220}
         maxColumns={6}
-        className="-mt-10 px-1 opacity-[0.62]"
+        className="-mt-10 px-1 opacity-[0.5]"
         render={(g, i) => <WallTile g={g} play={i < 18} />}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.55)_0%,rgb(0_0_0/0.15)_30%,rgb(0_0_0/0.7)_62%,#000_92%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.6)_0%,rgb(0_0_0/0.25)_22%,rgb(0_0_0/0.85)_48%,#000_78%)]" />
     </div>
   );
 }
