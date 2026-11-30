@@ -97,8 +97,8 @@ keeps names/signatures; other WPs import them freely):
 | **UI-B create + media** | `src/components/{create,library,presets}/**`, `src/components/media/**` (keep `print-frame.tsx` API), `src/app/app/{image,video,moves,library}/**` |
 | **UI-C director + editor + watch** | `src/components/{director,editor,player}/**`, `src/app/app/{director,channels,edit}/**`, `src/app/watch/**`, `src/app/embed/**` |
 | **UI-D tools + account** | `src/components/{tools,account,admin,docs,integrations}/**`, `src/app/app/{characters,voices,enhance,storyboards,templates,settings,billing,developers,notifications,integrations}/**`, `src/app/admin/**`, `src/app/docs/**` |
-| **WP7 formats + channels + readiness** | `src/lib/director/format.ts`, `src/server/formats/**`, `src/server/jobs/handlers/formats.ts`, schema additions (formats, production_follows, productions.formatId/viewCount/followerCount), director prompt integration of FormatSpec, API: `src/app/api/v1/{formats,readiness,channels,inspiration}/**`, `src/app/api/v1/productions/[id]/follow/**`, `src/app/api/v1/watch/[id]/view/**` |
-| **UI-E marquee + formats + dashboard** | `src/app/app/page.tsx` (dashboard), `src/components/{dashboard,marquee,formats}/**`, `src/app/app/{marquee,formats}/**`, `src/components/director/readiness-panel.tsx` |
+| **WP7 formats + readiness** | `src/lib/director/format.ts`, `src/server/formats/**`, `src/server/jobs/handlers/formats.ts`, schema additions (formats table, productions.formatId), director prompt integration of FormatSpec, API: `src/app/api/v1/{formats,readiness}/**` |
+| **UI-E formats + dashboard** | `src/app/app/page.tsx` (dashboard), `src/components/{dashboard,formats}/**`, `src/app/app/formats/**`, `src/components/director/readiness-panel.tsx` |
 
 Already built and shared by all UI packages (extend carefully, keep APIs): `src/components/ui/*`
 (primitives), `src/components/providers`, `src/components/media/print-frame.tsx` (the signature
