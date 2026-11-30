@@ -148,7 +148,7 @@ function StudioView({ state }: { state: ProductionStateDTO }) {
                 ) : null
               }
             />
-            <EpisodeRail episodes={episodes} onAirId={onAir?.id ?? null} selectedId={currentEp?.id ?? null} onSelect={(e) => {
+            <EpisodeRail episodes={episodes} onAirId={state.stream.live ? (onAir?.id ?? null) : null} selectedId={currentEp?.id ?? null} onSelect={(e) => {
               setSelectedEp(e.id);
               if (e.status === "published" && e.render) {
                 setReplayEp(e.id === onAir?.id && state.stream.live ? null : e.id);
