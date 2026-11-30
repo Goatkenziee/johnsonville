@@ -34,7 +34,7 @@ async function verifyBearer(_req: Request, token?: string) {
  */
 export function createStudioMcpHandler(): (req: Request) => Promise<Response> {
   const handler = createMcpHandler(registerStudioTools, {
-    serverInfo: { name: `${BRAND.slug}-studio`, version: "1.0.0" },
+    serverInfo: { name: `${BRAND.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-studio`, version: "1.0.0" },
     instructions: INSTRUCTIONS,
     telemetry: false,
   });
