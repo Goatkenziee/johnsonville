@@ -29,7 +29,7 @@ import {
   type ShotSpec,
 } from "@/lib/director/schema";
 import type { Paginated, ProductionMessageDTO, ProductionStateDTO, ProductionSummaryDTO } from "@/lib/api/types";
-import { toMessageDTO, toProductionState, toProductionSummaries } from "./dto";
+import { toMessageDTOs, toProductionState, toProductionSummaries } from "./dto";
 import { JOB, kickTick, tickKey } from "./lifecycle";
 import { normalizeBible } from "./planner";
 import { enqueueShotJob, resetShotForRegeneration } from "./post";
@@ -294,7 +294,7 @@ export async function getProductionMessages(id: string, viewerId: string | null,
   if (!prod || (prod.userId !== viewerId && !prod.isPublic)) throw notFound("Production");
   const rows = await listMessages(id, Math.min(500, Math.max(1, limit)));
   const visible = prod.userId === viewerId ? rows : rows.filter((m) => m.role === "director" && m.kind === "milestone");
-  return visible.map(toMessageDTO);
+  return toMessageDTOs(visible);
 }
 
 export async function pauseProduction(id: string, userId: string): Promise<void> {
