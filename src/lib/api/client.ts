@@ -21,6 +21,8 @@ import type {
   NotificationDTO,
   Paginated,
   ProductionMessageDTO,
+  DirectorChatAcceptedDTO,
+  DirectorChatInput,
   ProductionStateDTO,
   ProductionSummaryDTO,
   ProjectDTO,
@@ -33,6 +35,7 @@ import type { CreateProductionInput, ProductionSettings } from "@/lib/director/s
 import type { RenderSettings, Timeline } from "@/lib/timeline/schema";
 import type { Preset } from "@/lib/presets";
 import type { CreateFormatInput, UpdateFormatInput } from "@/lib/director/format";
+import type { StyleDTO } from "@/lib/director/styles";
 
 export class ApiError extends Error {
   constructor(
@@ -178,6 +181,9 @@ export const api = {
   productionMessages: (id: string) => http.get<ProductionMessageDTO[]>(`/productions/${id}/messages`),
   steer: (id: string, message: string, scope: "next_episode" | "current_episode" | "remaining_shots" = "next_episode") =>
     http.post<ProductionMessageDTO>(`/productions/${id}/messages`, { message, scope }),
+  /** Talk to the Director: it edits / regenerates / re-cuts and replies in the production messages. */
+  chat: (id: string, body: DirectorChatInput) => http.post<DirectorChatAcceptedDTO>(`/productions/${id}/chat`, body),
+  styles: () => http.get<{ styles: StyleDTO[] }>("/styles"),
   regenerateShot: (shotId: string, body: { videoPrompt?: string; keyframePrompt?: string; modelId?: string }) =>
     http.post<{ ok: true }>(`/shots/${shotId}/regenerate`, body),
   watch: (slugOrId: string) => http.get<ProductionStateDTO>(`/watch/${slugOrId}`),
@@ -237,6 +243,9 @@ export const api = {
   adminUsers: (q?: { q?: string; cursor?: string }) =>
     http.get<Paginated<{ id: string; name: string; email: string; role: string; balance: number; plan: string; createdAt: string }>>("/admin/users", q),
   adminGrantCredits: (userId: string, amount: number, note?: string) => http.post<{ balance: number }>(`/admin/users/${userId}/credits`, { amount, note }),
+  adminPreviews: () =>
+    http.get<{ targets: Array<{ id: string; type: "style" | "camera" | "effect"; name: string; description: string; rendered: boolean; mock: boolean | null; updatedAt: string | null; modelIds: string[] }> }>("/admin/previews"),
+  adminGeneratePreviews: (body?: { only?: string[]; force?: boolean }) => http.post<{ jobId: string; targets: number }>("/admin/previews", body ?? {}),
   adminSaveCredential: (provider: string, fields: Record<string, string>) => http.put<{ ok: true }>(`/admin/credentials/${provider}`, { fields }),
 };
 
@@ -245,6 +254,7 @@ export const qk = {
   me: ["me"] as const,
   models: (q?: object) => ["models", q ?? {}] as const,
   presets: (kind?: string) => ["presets", kind ?? "all"] as const,
+  styles: ["styles"] as const,
   generations: (q?: object) => ["generations", q ?? {}] as const,
   generation: (id: string) => ["generation", id] as const,
   explore: (q?: object) => ["explore", q ?? {}] as const,

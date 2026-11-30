@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { json, parseQuery, publicRoute } from "@/server/http";
+import { previewUrls } from "@/server/previews";
 import { CAMERA_MOTIONS, EFFECTS, IMAGE_STYLES, TRANSITION_PRESETS, type Preset, type PresetKind } from "@/lib/presets";
 import { TASK_KINDS, TASK_MODALITY, type TaskKind } from "@/lib/types/generation";
 
@@ -49,5 +50,8 @@ export const GET = publicRoute(async (req) => {
     presets = presetsFor(modality === "video" ? ["camera", "effect", "transition"] : modality === "image" ? ["style", "effect"] : []);
     apps = APPS.filter((a) => a.kind === task);
   }
+  // Rendered previews (admin → Previews / `pnpm previews`) override the static ones.
+  const urls = await previewUrls(presets.map((p) => `preset:${p.id}`));
+  presets = presets.map((p) => (urls.has(`preset:${p.id}`) ? { ...p, previewUrl: urls.get(`preset:${p.id}`) } : p));
   return json({ presets, apps }, { headers: { "cache-control": "public, max-age=300" } });
 });
