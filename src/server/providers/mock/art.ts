@@ -687,10 +687,6 @@ async function withGrain(img: Sharp, width: number, height: number, strength: nu
   return sharp(base).composite([{ input: noise, blend: "soft-light" }]);
 }
 
-function escapeXml(t: string): string {
-  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
 function wrapWords(text: string, maxChars: number, maxLines: number): string[] {
   const words = text.replace(/\s+/g, " ").trim().split(" ");
   const lines: string[] = [];
