@@ -163,6 +163,23 @@ export function ProductionMenu({ p, className, tone = "default", onDeleted }: { 
   );
 }
 
+/** Standalone stop confirmation (used by the hero buttons). */
+export function ConfirmStop({ p, open, onClose }: { p: Row; open: boolean; onClose: () => void }) {
+  const act = useProductionActions(p);
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={`Cancel ${p.title}?`}
+      body="The Director stops now. Finished shots and episodes stay in the production, and you will not be charged for work that has not started."
+      keep="Keep it running"
+      confirm="Cancel production"
+      loading={act.stop.isPending}
+      onConfirm={() => act.stop.mutate(undefined, { onSettled: onClose })}
+    />
+  );
+}
+
 function ConfirmDialog({
   open,
   onOpenChange,
