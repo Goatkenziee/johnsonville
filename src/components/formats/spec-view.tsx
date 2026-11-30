@@ -265,18 +265,13 @@ export function SpecView({ spec, editable, onPatch }: { spec: FormatSpec; editab
 }
 
 function Palette({ names }: { names: string[] }) {
-  const [ok, setOk] = React.useState<Record<string, boolean>>({});
-  React.useEffect(() => {
-    const m: Record<string, boolean> = {};
-    for (const n of names) m[n] = typeof CSS !== "undefined" && CSS.supports("color", n.trim().toLowerCase().replace(/\s+/g, ""));
-    setOk(m);
-  }, [names]);
+  const valid = (n: string) => typeof CSS !== "undefined" && CSS.supports("color", n.trim().toLowerCase().replace(/\s+/g, ""));
   if (!names.length) return <span className="text-[13px] text-subtle">None</span>;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {names.map((n) => (
         <li key={n} className="inline-flex items-center gap-1.5 rounded-[3px] bg-surface-2 py-0.5 pl-1 pr-1.5 text-[12px]">
-          {ok[n] ? <span className="size-3.5 rounded-[2px] border border-white/15" style={{ background: n.trim().toLowerCase().replace(/\s+/g, "") }} aria-hidden /> : <span className="w-0.5" />}
+          {valid(n) ? <span suppressHydrationWarning className="size-3.5 rounded-[2px] border border-white/15" style={{ background: n.trim().toLowerCase().replace(/\s+/g, "") }} aria-hidden /> : <span className="w-0.5" />}
           {n}
         </li>
       ))}

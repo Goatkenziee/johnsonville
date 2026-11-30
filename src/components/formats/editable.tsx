@@ -24,9 +24,6 @@ export function EditText({
 }) {
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
-  React.useEffect(() => {
-    if (!editing) setDraft(value);
-  }, [value, editing]);
 
   const commit = () => {
     setEditing(false);
@@ -67,7 +64,10 @@ export function EditText({
   return (
     <button
       type="button"
-      onClick={() => setEditing(true)}
+      onClick={() => {
+        setDraft(value);
+        setEditing(true);
+      }}
       aria-label={`Edit ${label}`}
       className={cn(
         "group -mx-1.5 flex w-[calc(100%+0.75rem)] items-start gap-2 rounded-[6px] px-1.5 py-0.5 text-left text-[13.5px] leading-relaxed outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring",
@@ -100,7 +100,11 @@ export function EditNumber({
   label: string;
 }) {
   const [draft, setDraft] = React.useState(String(value));
-  React.useEffect(() => setDraft(String(value)), [value]);
+  const [seen, setSeen] = React.useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    setDraft(String(value));
+  }
   if (!editable)
     return (
       <span className="t-data text-[13.5px]">
