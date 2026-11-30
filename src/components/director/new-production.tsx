@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import { cn, formatCredits } from "@/lib/utils";
 import { FORMAT_LABEL, MODE_LABEL } from "./labels";
+import { ReadinessPanel } from "./readiness-panel";
 
 const ASPECTS = ["16:9", "9:16", "1:1", "21:9", "4:5"] as const;
 const LANGS: Array<[string, string]> = [
@@ -410,6 +411,7 @@ export function NewProduction() {
               Planning costs nothing. <span className="whitespace-nowrap">Ctrl+Enter</span> to submit.
             </p>
           </div>
+          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} />
         </aside>
       </div>
     </form>

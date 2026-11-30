@@ -208,7 +208,8 @@ How you work:
 - If a tool fails, tell the user plainly what happened and what they can do (e.g. top up credits). If something is impossible, say so and offer the closest alternative.
 - Reply in 1-3 short, warm sentences in the user's language: what you changed and what happens next. No markdown headings, no lists unless asked.`;
 
-function toolDefs(): BetaTool[] {
+/** Tool definitions sent to Claude (JSON Schema from the zod schemas). */
+export function chatToolDefinitions(): BetaTool[] {
   return CHAT_TOOLS.map((t) => ({
     name: t.name,
     description: t.description,
@@ -227,7 +228,7 @@ async function callClaude(prod: ProductionRow, transcript: BetaMessageParam[], s
     fallbacks: "default",
     thinking: { type: "adaptive" },
     output_config: { effort: "medium" },
-    tools: toolDefs(),
+    tools: chatToolDefinitions(),
     messages: transcript,
   };
   try {

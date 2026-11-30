@@ -7,7 +7,7 @@ import { Button, Input, Textarea, toast } from "@/components/ui";
 import { ApiError, api, qk } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
-function normalizeUrl(raw: string): string | null {
+export function normalizeUrl(raw: string): string | null {
   const t = raw.trim();
   if (!t) return null;
   const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
