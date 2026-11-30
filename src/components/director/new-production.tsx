@@ -65,7 +65,7 @@ const MODEL_ROWS: Array<{ key: ModelKey; label: string; kind: "video" | "image" 
 
 function Field({ label, hint, children, htmlFor }: { label: string; hint?: React.ReactNode; children: React.ReactNode; htmlFor?: string }) {
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2 [&>[role=group]]:self-start">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {hint ? <FieldHint>{hint}</FieldHint> : null}

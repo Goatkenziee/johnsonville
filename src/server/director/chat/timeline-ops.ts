@@ -29,7 +29,7 @@ export const COLOR_GRADES = {
 export type ColorGrade = keyof typeof COLOR_GRADES;
 
 export type TimelineOp =
-  | { type: "trim"; target: ClipTarget; startSec?: number; endSec?: number }
+  | { type: "trim"; target?: ClipTarget; startSec?: number; endSec?: number }
   | { type: "remove"; target: ClipTarget }
   | { type: "reorder"; target: ClipTarget; toPosition: number }
   | { type: "transition"; target: ClipTarget; transition: TransitionType; durationMs?: number }
@@ -159,7 +159,8 @@ export function applyTimelineOps(input: Timeline, ops: TimelineOp[], ctx: OpCont
   for (const op of ops) {
     switch (op.type) {
       case "trim": {
-        const ids = resolveTarget(t, op.target, ctx);
+        // No target = tighten the whole episode.
+        const ids = op.target ? resolveTarget(t, op.target, ctx) : pictureClips(t).map((c) => c.id);
         if (!ids.length) {
           skipped.push(`trim: no ${describeTarget(op.target)} in this cut`);
           break;
