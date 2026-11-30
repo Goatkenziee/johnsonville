@@ -10,6 +10,7 @@ import { selectRoute } from "@/server/providers/registry";
 import type { AspectRatio, TaskKind } from "@/lib/types/generation";
 import type { QualityTier, ShotSpec } from "@/lib/director/schema";
 import { NARRATOR_KEY } from "@/lib/director/format";
+import { getStyle } from "@/lib/director/styles";
 
 export interface ModelChoice {
   model: ModelDef;
@@ -114,7 +115,8 @@ export async function routeVideo(
 
   const dialogue = spec.dialogue.length > 0 && !spec.dialogue.some((d) => d.characterKey === NARRATOR_KEY) && prod.settings.audio.dialogue;
   const pinned: ModelChoice[] = [];
-  for (const id of [opts.preferModelId ?? undefined, dialogue ? prod.settings.models.videoDialogue : undefined, prod.settings.models.video]) {
+  const styleVideo = getStyle(prod.settings.styleId)?.recommendedModels.video ?? undefined;
+  for (const id of [opts.preferModelId ?? undefined, dialogue ? prod.settings.models.videoDialogue : undefined, prod.settings.models.video, styleVideo]) {
     if (!id || opts.exclude?.includes(id)) continue;
     const c = await overrideChoice(prod.userId, id, kinds);
     if (c && !pinned.some((p) => p.model.id === c.model.id)) pinned.push(c);
@@ -138,7 +140,9 @@ export async function routeImage(
   opts: { withReferences: boolean; exclude?: string[]; aspectRatio?: string },
 ): Promise<ModelChoice[]> {
   const kinds: TaskKind[] = opts.withReferences ? ["image-edit", "image-to-image", "text-to-image"] : ["text-to-image", "image-edit"];
-  const pinned = await overrideChoice(prod.userId, prod.settings.models.image, kinds);
+  const pinned =
+    (await overrideChoice(prod.userId, prod.settings.models.image, kinds)) ??
+    (await overrideChoice(prod.userId, getStyle(prod.settings.styleId)?.recommendedModels.image, kinds));
   const ranked = await rankModels(prod.userId, {
     kinds,
     tier: prod.qualityTier,

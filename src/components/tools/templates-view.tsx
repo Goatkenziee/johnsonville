@@ -11,7 +11,7 @@ import { Field } from "@/components/create/fields";
 import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Skeleton } from "@/components/ui";
 import { api, ApiError, qk, type AppTemplateDTO } from "@/lib/api/client";
 import { TASK_MODALITY, type InputRole } from "@/lib/types/generation";
-import { renderAppPrompt } from "@/lib/presets/apps";
+import { APPS, renderAppPrompt } from "@/lib/presets/apps";
 import { cn } from "@/lib/utils";
 import { AssetSlot } from "./asset-slot";
 import { ModelRow, Notice, PageFrame, QueryState, ToolGenerateButton, ToolLayout, newBatchKey, useCreateGenerations, useKindModels } from "./kit";
@@ -19,7 +19,7 @@ import { ToolResults } from "./results";
 import type { AssetDTO } from "@/lib/api/types";
 
 function useApps() {
-  return useQuery({ queryKey: qk.presets("apps"), queryFn: () => api.presets(), staleTime: 5 * 60_000, select: (d) => d.apps, retry: 1 });
+  return useQuery({ queryKey: qk.presets("apps"), queryFn: () => api.presets(), staleTime: 5 * 60_000, select: (d): AppTemplateDTO[] => (d.apps.length ? d.apps : (APPS as AppTemplateDTO[])), retry: 1 });
 }
 
 const KIND_ICON: Record<string, LucideIcon> = { image: ImageIcon, video: Video, audio: AudioLines };

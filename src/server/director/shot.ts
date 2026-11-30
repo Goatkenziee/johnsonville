@@ -24,6 +24,7 @@ import { generationOutcomes, startGeneration, type GenOutcome } from "./gen";
 import { isFundingError, pauseForFunding } from "./lifecycle";
 import { keyframePromptFor, negativePromptFor, sfxPrompt, videoPromptFor } from "./prompts";
 import { NARRATOR_KEY } from "@/lib/director/format";
+import { isStillsStyle, styleText } from "@/lib/director/styles";
 import { qaShot } from "./qa";
 import { routeAudio, routeImage, routeVideo, speaksNatively } from "./routing";
 import { addMessage, addShotGenerations, listShots, loadEpisode, loadProduction, loadShot, updateShot } from "./store";
@@ -133,7 +134,8 @@ async function previousShot(c: Ctx): Promise<ShotRow | null> {
 async function stepKeyframe(c: Ctx): Promise<JobOutcome | null> {
   if (c.shot.keyframeAssetId) return null;
   const spec = c.shot.spec;
-  if (spec.continuity.fromPreviousShot && !c.state.revisedKeyframe) {
+  // Stills styles never chain frames: every shot is its own illustrated moment.
+  if (spec.continuity.fromPreviousShot && !c.state.revisedKeyframe && !isStillsStyle(c.prod.settings)) {
     const prev = await previousShot(c);
     if (prev?.lastFrameAssetId) {
       await refresh(c, { keyframeAssetId: prev.lastFrameAssetId, status: "keyframing" });
@@ -562,6 +564,49 @@ async function stepPost(c: Ctx): Promise<JobOutcome | null> {
   return { status: "done", result: { finalAssetId: final.id } };
 }
 
+/**
+ * Stills pipeline (narrated slow-edit styles): the keyframe IS the shot. No video model, no
+ * QA; narration / dialogue TTS and SFX are still produced and the editor animates the still
+ * with a Ken Burns move timed to the narration.
+ */
+async function stepStills(c: Ctx): Promise<JobOutcome> {
+  if (!c.shot.keyframeAssetId) return failShot(c, "No image model could draw this shot");
+  await startAudio(c);
+  const ids = [...(c.state.ttsGens ?? []).map((t) => t.genId).filter((x): x is string => !!x), ...(c.state.sfxGen ? [c.state.sfxGen] : [])];
+  const outcomes = await generationOutcomes(ids);
+  if ([...outcomes.values()].some((o) => o.state === "pending")) {
+    if (c.shot.status !== "post") await refresh(c, { status: "post" });
+    return wait(c, 0.7);
+  }
+  const dialogueIds: string[] = [];
+  for (const t of c.state.ttsGens ?? []) {
+    const o = t.genId ? outcomes.get(t.genId) : undefined;
+    if (o?.state !== "succeeded") continue;
+    const audio = (await getAssets(o.assetIds)).find((a) => a.kind === "audio");
+    if (audio) dialogueIds.push(audio.id);
+  }
+  let sfxIds: string[] = [];
+  const sfx = c.state.sfxGen ? outcomes.get(c.state.sfxGen) : undefined;
+  if (sfx?.state === "succeeded") sfxIds = (await getAssets(sfx.assetIds)).filter((a) => a.kind === "audio").map((a) => a.id);
+  // The still holds for the planned duration or as long as its narration needs.
+  const audio = await getAssets(dialogueIds);
+  const speechMs = audio.reduce((a, x) => a + (x.durationMs ?? 0), 0) + (audio.length ? 300 + 250 * audio.length : 0);
+  const durationMs = Math.max(Math.round(c.shot.spec.durationSec * 1000), speechMs);
+  await refresh(c, {
+    status: "ready",
+    finalAssetId: c.shot.keyframeAssetId,
+    clipAssetId: null,
+    lastFrameAssetId: null,
+    dialogueAssetIds: dialogueIds,
+    sfxAssetIds: sfxIds,
+    durationMs,
+    trimInMs: null,
+    trimOutMs: null,
+    error: null,
+  });
+  return { status: "done", result: { finalAssetId: c.shot.keyframeAssetId, stills: true } };
+}
+
 // ---------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------
@@ -588,6 +633,7 @@ export async function runShotJob(job: JobContext<ShotJobPayload>): Promise<JobOu
       if (c.shot.status !== "keyframing") await refresh(c, { status: "keyframing" });
       return { status: "done", result: { keyframeAssetId: c.shot.keyframeAssetId } };
     }
+    if (isStillsStyle(prod.settings)) return await stepStills(c);
     if (!c.state.chosen) {
       if (!c.state.clipModel) {
         const chosen = await chooseVideoModel(c);

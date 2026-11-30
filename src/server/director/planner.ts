@@ -23,6 +23,7 @@ import { generateStructured, llmAvailable, type ImagePart } from "@/server/llm";
 import { z } from "zod";
 import type { FormatSpec } from "@/lib/director/format";
 import { resolveFormat } from "@/server/formats";
+import { applyStyleToBible, getStyle, styleFormatOverlay } from "@/lib/director/styles";
 import { mockBible, mockReview, mockScript, mockSummary, type LinkedCast } from "./mock-planner";
 import {
   EDITOR_SYSTEM,
@@ -40,8 +41,9 @@ type Prod = Pick<ProductionRow, "prompt" | "title" | "format" | "mode" | "style"
 
 /** The FormatSpec the production follows (null when none / not visible). Every episode re-resolves it, so series and infinite runs stay in format. */
 async function productionFormat(prod: Prod): Promise<FormatSpec | null> {
-  if (!prod.formatId || !prod.userId) return null;
-  return (await resolveFormat(prod.formatId, prod.userId))?.spec ?? null;
+  const spec = prod.formatId && prod.userId ? ((await resolveFormat(prod.formatId, prod.userId))?.spec ?? null) : null;
+  // A visual style can require narration / captions even without a format (narrated stills).
+  return styleFormatOverlay(spec, prod.settings.styleId);
 }
 
 function llmModel(prod: Pick<ProductionRow, "settings">): string | undefined {
@@ -55,9 +57,8 @@ function llmModel(prod: Pick<ProductionRow, "settings">): string | undefined {
 export async function planBible(prod: Prod, ctx: { linked: LinkedCast[]; images: ImagePart[]; signal?: AbortSignal }): Promise<StoryBible> {
   const formatSpec = await productionFormat(prod);
   if (!llmAvailable()) {
-    return normalizeBible(
-      mockBible({ prompt: prod.prompt, title: prod.title, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes, formatSpec }),
-    );
+    const mock = mockBible({ prompt: prod.prompt, title: prod.title, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes, formatSpec });
+    return normalizeBible(prod.settings.styleId ? applyStyleToBible(mock, prod.settings.styleId) : mock);
   }
   const lines = [
     `Prompt from the user:\n${prod.prompt}`,
@@ -66,6 +67,7 @@ export async function planBible(prod: Prod, ctx: { linked: LinkedCast[]; images:
     `Mode: ${prod.mode === "one_shot" ? "a single complete film" : prod.mode === "series" ? `a series of ${prod.maxEpisodes ?? "several"} episodes` : "an endless series that keeps generating new episodes"}`,
     `Episode length: about ${prod.targetEpisodeSeconds} seconds. Aspect ratio ${prod.aspectRatio}.`,
     prod.style ? `Requested visual style: ${prod.style}` : null,
+    getStyle(prod.settings.styleId) ? `Visual style preset "${getStyle(prod.settings.styleId)!.name}": ${getStyle(prod.settings.styleId)!.description} The look-book summary must match: ${getStyle(prod.settings.styleId)!.promptPrefix}.` : null,
     formatSpec ? formatBrief(formatSpec, { targetSec: prod.targetEpisodeSeconds, stage: "bible" }) : null,
     `Dialogue language: ${prod.settings.language}`,
     ctx.linked.length ? `Linked cast (must appear with these names and looks):\n${ctx.linked.map((c) => `- ${c.name}: ${c.description}`).join("\n")}` : null,

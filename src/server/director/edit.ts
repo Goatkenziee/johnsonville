@@ -11,6 +11,7 @@ import "server-only";
  * Self-review changes are expressed as an EditPlan and the timeline is rebuilt from it.
  */
 import { getModel } from "@/lib/models";
+import { getStyle } from "@/lib/director/styles";
 import type { EditReview, EpisodeScript, ShotSpec, StoryBible } from "@/lib/director/schema";
 import type { AudioClip, SubtitleClip, TextClip, Timeline, Track, TransitionType, VideoClip, ImageClip } from "@/lib/timeline/schema";
 import type { AssetRow, ProductionRow, ShotRow } from "@/server/db/schema";
@@ -112,6 +113,9 @@ export function dialogueMode(shot: ShotRow, assets: Map<string, AssetRow>): "tts
   return model?.capabilities.nativeDialogue ? "native" : "none";
 }
 
+/** Ken Burns moves cycled across consecutive stills so the slow edit never feels static. */
+const STILL_MOTIONS: ImageClip["motion"][] = ["zoom_in", "pan_right", "zoom_out", "pan_left", "pan_up"];
+
 const LEAD_MS = 300;
 const GAP_MS = 250;
 const TAIL_MS = 300;
@@ -127,6 +131,8 @@ export function autoEdit(input: AutoEditInput): Timeline {
   const order = (plan.order?.length ? plan.order : shots.map((s) => s.spec.key)).filter((k) => byKey.has(k) && !removed.has(k));
   for (const s of shots) if (!order.includes(s.spec.key) && !removed.has(s.spec.key)) order.push(s.spec.key);
   const nameOf = (key: string) => bible.characters.find((c) => c.key === key)?.name ?? key;
+  const style = getStyle(prod.settings.styleId);
+  const stills = style?.pipeline.mode === "stills";
 
   const video: Array<VideoClip | ImageClip> = [];
   const dialogue: AudioClip[] = [];
@@ -177,11 +183,14 @@ export function autoEdit(input: AutoEditInput): Timeline {
       });
       t += len;
     } else {
-      // Failed shot: cover with its keyframe as a slow push-in, or drop it.
+      // Stills styles: the keyframe is the shot (Ken Burns move timed to its narration).
+      // Failed video shot: cover with its keyframe as a slow push-in, or drop it.
       const still = shot.keyframeAssetId ? assets.get(shot.keyframeAssetId) : undefined;
       if (!still) continue;
-      const len = Math.max(plannedMs, dialogueNeedMs, 1000);
-      video.push({ id: `i-${key}`, type: "image", startMs: start, label: key, shotId: shot.id, assetId: still.id, durationMs: len, fit: "cover", motion: "zoom_in", ...(transition ? { transitionIn: transition } : {}) });
+      const len = Math.max(plannedMs, dialogueNeedMs, shot.status === "ready" ? (shot.durationMs ?? 0) : 0, 1000);
+      const motion = stills ? STILL_MOTIONS[video.length % STILL_MOTIONS.length]! : "zoom_in";
+      const stillTransition = transition ?? (stills && !first && style?.pipeline.cutRhythm === "slow" ? { type: "dissolve" as const, durationMs: 700 } : null);
+      video.push({ id: `i-${key}`, type: "image", startMs: start, label: key, shotId: shot.id, assetId: still.id, durationMs: len, fit: "cover", motion, ...(stillTransition ? { transitionIn: stillTransition } : {}) });
       t += len;
     }
     first = false;
@@ -283,7 +292,17 @@ export function swapShotClips(timeline: Timeline, shots: ShotRow[]): { timeline:
   let changed = 0;
   const tracks = timeline.tracks.map((track) => ({
     ...track,
-    clips: track.clips.map((clip) => {
+    clips: track.clips.map((clip): Track["clips"][number] => {
+      if (clip.type === "image" && clip.shotId) {
+        const shot = byId.get(clip.shotId);
+        if (!shot?.finalAssetId || shot.status !== "ready" || shot.finalAssetId === clip.assetId) return clip;
+        changed++;
+        // Stills shot redrawn: swap the still. Covered (failed) video shot now filmed: a video clip.
+        if (shot.finalAssetId === shot.keyframeAssetId) return { ...clip, assetId: shot.finalAssetId };
+        const total = shot.durationMs ?? clip.durationMs;
+        const inMs = Math.max(0, Math.min(shot.trimInMs ?? 0, total - 500));
+        return { id: clip.id, type: "video", startMs: clip.startMs, label: clip.label, shotId: clip.shotId, assetId: shot.finalAssetId, inMs, outMs: Math.min(total, inMs + clip.durationMs), speed: 1, volume: 0.7, useSourceAudio: true, fit: clip.fit, ...(clip.transitionIn ? { transitionIn: clip.transitionIn } : {}), ...(clip.color ? { color: clip.color } : {}) };
+      }
       if (clip.type !== "video" || !clip.shotId) return clip;
       const shot = byId.get(clip.shotId);
       if (!shot?.finalAssetId || shot.status !== "ready" || shot.finalAssetId === clip.assetId) return clip;
@@ -358,7 +377,7 @@ export function describeTimeline(timeline: Timeline, shots: ShotRow[]): string {
     const tr = c.transitionIn ? `${c.transitionIn.type} ${c.transitionIn.durationMs}ms` : "cut";
     const qa = shot?.qa.at(-1);
     lines.push(
-      `${(c.startMs / 1000).toFixed(2)}s ${c.label ?? "?"} [${tr}] ${(dur / 1000).toFixed(2)}s${c.type === "image" ? " (STILL: shot failed)" : ""} — ${shot?.spec.action ?? ""}${shot?.spec.dialogue.length ? ` | dialogue: ${shot.spec.dialogue.map((d) => `"${d.line}"`).join(" ")}` : ""}${qa ? ` | QA ${qa.score.toFixed(1)}` : ""}`,
+      `${(c.startMs / 1000).toFixed(2)}s ${c.label ?? "?"} [${tr}] ${(dur / 1000).toFixed(2)}s${c.type === "image" ? (shot?.status === "ready" ? " (still)" : " (STILL: shot failed)") : ""} — ${shot?.spec.action ?? ""}${shot?.spec.dialogue.length ? ` | dialogue: ${shot.spec.dialogue.map((d) => `"${d.line}"`).join(" ")}` : ""}${qa ? ` | QA ${qa.score.toFixed(1)}` : ""}`,
     );
   }
   const music = timeline.tracks.find((t) => t.id === "music")?.clips.length ?? 0;
