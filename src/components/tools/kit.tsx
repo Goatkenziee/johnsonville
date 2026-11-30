@@ -393,3 +393,58 @@ export function Notice({ children, tone = "neutral" }: { children: React.ReactNo
     </p>
   );
 }
+
+/** Plain page frame for account/settings style pages (title, optional lede + actions, body). */
+export function PageFrame({
+  title,
+  lede,
+  actions,
+  children,
+  width = "max-w-5xl",
+}: {
+  title: string;
+  lede?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  width?: string;
+}) {
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className={cn("mx-auto w-full px-4 pb-16 pt-6 sm:px-6", width)}>
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="t-title text-[26px] leading-tight">{title}</h1>
+            {lede ? <p className="mt-1.5 max-w-[64ch] text-[14px] leading-relaxed text-muted">{lede}</p> : null}
+          </div>
+          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        </header>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Shared inline loading / error block for query-backed sections. */
+export function QueryState({ loading, error, onRetry, rows = 3 }: { loading?: boolean; error?: unknown; onRetry?: () => void; rows?: number }) {
+  if (loading) {
+    return (
+      <div className="grid gap-2" aria-busy aria-label="Loading">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="h-16 animate-pulse rounded-[6px] bg-surface-2/60 motion-reduce:animate-none" />
+        ))}
+      </div>
+    );
+  }
+  if (!error) return null;
+  const status = error instanceof ApiError ? error.status : 0;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-border bg-surface px-4 py-3 text-[13.5px]">
+      <p className="text-muted">{status === 404 ? "This isn't available on this server yet." : "Couldn't load this. Check your connection and try again."}</p>
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="font-semibold text-grade hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Retry
+        </button>
+      ) : null}
+    </div>
+  );
+}
