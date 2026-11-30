@@ -399,9 +399,9 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
   const inspector = <Inspector timeline={tl} assets={assets} selectedId={selectedId} productionId={dto.productionId} onEdit={edit} onToggleTrack={toggleTrack} />;
 
   return (
-    <div className="flex h-[calc(100dvh-60px)] min-h-[620px] flex-col overflow-hidden md:h-full">
+    <div className="flex h-[calc(100dvh-60px)] min-h-[700px] flex-col overflow-hidden md:h-full">
       {/* top bar */}
-      <header className="flex flex-none items-center gap-2 overflow-x-auto border-b border-border px-3 py-2">
+      <header className="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-2">
         <Button variant="ghost" size="icon-sm" asChild aria-label="Back">
           <Link href={dto.productionId ? `/app/director/${dto.productionId}` : "/app/library"}><ArrowLeft /></Link>
         </Button>

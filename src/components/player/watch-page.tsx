@@ -120,7 +120,7 @@ function Cinema({ state, replayId, setReplayId, share }: { state: ProductionStat
         aspect={cssAspect(p.aspectRatio)}
         maxHeight="72vh"
         className="rounded-[6px] border border-border"
-        label={shown ? `Episode ${shown.index + 1}${shown.title ? `: ${shown.title}` : ""}` : p.title}
+        label={replay ? `Episode ${replay.index + 1}${replay.title ? `: ${replay.title}` : ""}` : p.title}
         empty="The first episode is being made. Check back soon."
         topRight={replay ? <button type="button" onClick={() => setReplayId(null)} className="rounded-[4px] border border-border-strong px-2 py-0.5 text-[11.5px] font-semibold text-fg hover:bg-black/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Back to channel</button> : null}
       />

@@ -134,7 +134,7 @@ function StudioView({ state }: { state: ProductionStateDTO }) {
               poster={shownEp?.poster?.url ?? p.cover?.posterUrl ?? p.cover?.thumbnailUrl ?? null}
               aspect={cssAspect(p.aspectRatio)}
               maxHeight="56vh"
-              label={shownEp ? `Episode ${shownEp.index + 1}${shownEp.title ? `: ${shownEp.title}` : ""}` : p.title}
+              label={replay ? `Episode ${replay.index + 1}${replay.title ? `: ${replay.title}` : ""}` : p.title}
               empty={
                 p.status === "planning" || p.status === "casting" || p.status === "draft"
                   ? "The Director is still preparing the story. The first episode airs here when it is ready."
