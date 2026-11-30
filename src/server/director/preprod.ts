@@ -34,6 +34,7 @@ import {
   updateShot,
 } from "./store";
 import { pickVoice } from "./voices";
+import { styleText } from "@/lib/director/styles";
 
 const POLL_MS = 8_000;
 
@@ -120,7 +121,7 @@ export async function runCastJob(ctx: JobContext<{ productionId: string }>): Pro
           kind,
           modelId: choice.model.id,
           key: `cast:${ch.key}:${choice.model.id}`,
-          params: { prompt: sheetPrompt(bible, ch, prod.style), aspectRatio: "16:9", numOutputs: 1 },
+          params: { prompt: sheetPrompt(bible, ch, styleText(prod)), aspectRatio: "16:9", numOutputs: 1 },
           inputs: kind === "text-to-image" ? [] : refs.map((id) => ({ role: "reference" as const, assetId: id })),
         });
         started.push(ch.name);
@@ -136,7 +137,7 @@ export async function runCastJob(ctx: JobContext<{ productionId: string }>): Pro
           kind,
           modelId: choice.model.id,
           key: `plate:${loc.key}:${choice.model.id}`,
-          params: { prompt: platePrompt(bible, loc, prod.style), aspectRatio: prod.aspectRatio as never, numOutputs: 1 },
+          params: { prompt: platePrompt(bible, loc, styleText(prod)), aspectRatio: prod.aspectRatio as never, numOutputs: 1 },
           inputs: kind === "text-to-image" ? [] : styleRefs.map((id) => ({ role: "style" as const, assetId: id })),
         });
       }

@@ -18,6 +18,7 @@ import { cancelJobsByRef, enqueue } from "@/server/jobs";
 import { deleteStream, endStream } from "@/server/editor";
 import { applyFormatToSettings, incrementFormatUses, requireFormat } from "@/server/formats";
 import { getModel } from "@/lib/models";
+import { applyStyleToSettings, getStyle } from "@/lib/director/styles";
 import { newId } from "@/lib/ids";
 import {
   createProductionSchema,
@@ -110,6 +111,10 @@ export async function createProduction(userId: string, input: CreateProductionIn
   const format = parsed.formatId ? await requireFormat(parsed.formatId, userId) : null;
   let settings = await validateOwnedRefs(userId, capSettings(parsed.settings));
   if (format) settings = applyFormatToSettings(settings, format.spec);
+  if (settings.styleId) {
+    if (!getStyle(settings.styleId)) throw badRequest(`Unknown style "${settings.styleId}"`);
+    settings = applyStyleToSettings(settings, settings.styleId);
+  }
   const title = parsed.title?.trim() || "Untitled production";
   const [row] = await db
     .insert(productions)
@@ -208,7 +213,14 @@ export async function updateProductionDetails(id: string, userId: string, patch:
     next.isPublic = patch.isPublic;
     if (patch.isPublic && !prod.publicSlug) next.publicSlug = makeSlug(next.title ?? prod.title);
   }
-  if (patch.settings) next.settings = await validateOwnedRefs(userId, capSettings(mergeSettings(prod.settings, patch.settings)));
+  if (patch.settings) {
+    let merged = mergeSettings(prod.settings, patch.settings);
+    if (merged.styleId !== prod.settings.styleId) {
+      if (merged.styleId && !getStyle(merged.styleId)) throw badRequest(`Unknown style "${merged.styleId}"`);
+      merged = applyStyleToSettings(merged, merged.styleId);
+    }
+    next.settings = await validateOwnedRefs(userId, capSettings(merged));
+  }
   if (patch.budgetCredits !== undefined) next.budgetCredits = patch.budgetCredits;
   if (patch.maxEpisodes !== undefined && prod.mode !== "one_shot") next.maxEpisodes = patch.maxEpisodes;
   const updated = (await updateProduction(id, next)) ?? prod;

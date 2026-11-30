@@ -166,7 +166,7 @@ async function stepKeyframe(c: Ctx): Promise<JobOutcome | null> {
   const refs = choice.kind === "text-to-image" ? [] : refsAll.slice(0, maxRefs);
   const kind: TaskKind = refs.length ? choice.kind : choice.model.kinds.includes("text-to-image") ? "text-to-image" : choice.kind;
   if (kind !== "text-to-image" && !refs.length) return null;
-  const prompt = keyframePromptFor(c.bible, spec, { style: c.prod.style, revised: c.state.revisedKeyframe });
+  const prompt = keyframePromptFor(c.bible, spec, { style: styleText(c.prod), revised: c.state.revisedKeyframe });
   const tries = c.state.kfTries ?? 0;
   const key = `${c.shot.id}:kf:${c.state.base}:${tries}:${h(prompt + choice.model.id)}`;
   c.state.kfTries = tries + 1;
@@ -317,7 +317,7 @@ async function stepClip(c: Ctx): Promise<JobOutcome | null> {
     for (const r of referenceInputs(c, max)) inputs.push({ role: "reference", assetId: r.assetId });
     if (!inputs.length) kind = "text-to-video";
   }
-  const prompt = videoPromptFor(c.bible, spec, { style: c.prod.style, revised: c.state.revisedVideo, nativeDialogue });
+  const prompt = videoPromptFor(c.bible, spec, { style: styleText(c.prod), revised: c.state.revisedVideo, nativeDialogue });
   const attempt = c.state.attempt ?? 0;
   const key = `${c.shot.id}:clip:${(c.state.base ?? 0) + attempt}:${h(prompt + model.id + kind)}`;
   // Generate slightly long (handles for trims / transitions).

@@ -321,6 +321,8 @@ export const productionSettingsSchema = z.object({
   /** Max shots generated in parallel. */
   concurrency: z.number().int().min(1).max(12).default(4),
   language: z.string().default("en-US"),
+  /** Visual style id from src/lib/director/styles.ts (look + video/stills pipeline). */
+  styleId: z.string().max(64).optional(),
   characterIds: z.array(z.string()).default([]),
   styleReferenceAssetIds: z.array(z.string()).default([]),
   /** bible character key -> TTS voice id */
