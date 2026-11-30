@@ -95,8 +95,8 @@ keeps names/signatures; other WPs import them freely):
 | **WP6 platform** | `src/server/{billing,characters,projects,notifications,admin}/**`, `src/server/jobs/handlers/maintenance.ts`, our MCP server `src/app/api/mcp/**` + `src/server/mcp-server/**`, API: `src/app/api/v1/{api-keys,billing,characters,projects,notifications,admin,openapi}/**`, `src/app/api/webhooks/stripe/**`, `scripts/seed.ts` |
 | **UI-A shell + marketing** | `src/components/{shell,marketing}/**`, `src/app/(marketing)/**` (`/`, `/pricing`), `src/app/(auth)/**` (`/login`, `/signup`), `src/app/app/layout.tsx`, `src/app/app/page.tsx` (home), `src/app/explore/**` (Showcase), `src/app/{not-found,error,global-error}.tsx` |
 | **UI-B create + media** | `src/components/{create,library,presets}/**`, `src/components/media/**` (keep `print-frame.tsx` API), `src/app/app/{image,video,moves,library}/**` |
-| **UI-C director + editor + watch** | `src/components/{director,editor,player}/**`, `src/app/app/{director,channels,edit}/**`, `src/app/watch/**` |
-| **UI-D tools + account** | `src/components/{tools,account,admin,docs}/**`, `src/app/app/{characters,voices,enhance,storyboards,templates,settings,billing,developers,notifications}/**`, `src/app/admin/**`, `src/app/docs/**` |
+| **UI-C director + editor + watch** | `src/components/{director,editor,player}/**`, `src/app/app/{director,channels,edit}/**`, `src/app/watch/**`, `src/app/embed/**` |
+| **UI-D tools + account** | `src/components/{tools,account,admin,docs,integrations}/**`, `src/app/app/{characters,voices,enhance,storyboards,templates,settings,billing,developers,notifications,integrations}/**`, `src/app/admin/**`, `src/app/docs/**` |
 
 Already built and shared by all UI packages (extend carefully, keep APIs): `src/components/ui/*`
 (primitives), `src/components/providers`, `src/components/media/print-frame.tsx` (the signature
@@ -109,7 +109,7 @@ App routes: `/app` home, `/app/image`, `/app/video`, `/app/moves` (camera moves 
 `/app/enhance` (upscale image/video, edit image, remove background, relight, face swap, try-on),
 `/app/storyboards`, `/app/templates` (+ `/[slug]`), `/app/director` (+ `/new`, `/[id]`),
 `/app/channels`, `/app/edit/[timelineId]`, `/app/settings` (`?tab=profile|providers|connections|developers`),
-`/app/billing`, `/app/developers`, `/app/notifications`, `/admin`, `/docs`, `/watch/[id]`, `/explore`.
+`/app/billing`, `/app/developers`, `/app/notifications`, `/app/integrations` (Integrations hub: Higgsfield account, MCP servers, model provider keys, API keys + Claude install, embeds), `/embed/[id]` (chromeless channel player), `/admin`, `/docs`, `/watch/[id]`, `/explore`.
 
 If you need something from another WP that doesn't exist yet, code against the contract
 stub / DTO and note it in your final report. **Do not install packages** — everything needed
