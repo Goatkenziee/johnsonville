@@ -57,7 +57,7 @@ const AUTO = "__auto";
 type ModelKey = "video" | "videoDialogue" | "image" | "tts" | "music";
 const MODEL_ROWS: Array<{ key: ModelKey; label: string; kind: "video" | "image" | "audio"; match?: (m: ModelSummaryDTO) => boolean }> = [
   { key: "video", label: "Video", kind: "video" },
-  { key: "videoDialogue", label: "Video with dialogue", kind: "video", match: (m) => m.capabilities?.audio === true || (m.strengths ?? []).includes("dialogue") },
+  { key: "videoDialogue", label: "Video with dialogue", kind: "video", match: (m) => m.capabilities?.nativeAudio === true || (m.strengths ?? []).includes("dialogue") },
   { key: "image", label: "Keyframes and cast sheets", kind: "image" },
   { key: "tts", label: "Voices", kind: "audio", match: (m) => m.kinds.includes("text-to-speech") },
   { key: "music", label: "Music", kind: "audio", match: (m) => m.kinds.includes("music") },
