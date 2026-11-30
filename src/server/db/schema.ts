@@ -13,7 +13,6 @@ import {
   integer,
   jsonb,
   pgTable,
-  primaryKey,
   real,
   text,
   timestamp,
@@ -406,29 +405,10 @@ export const productions = pgTable(
     lastError: text("last_error"),
     /** Storytelling format this production follows (formats.id or a built-in `builtin:<slug>`). */
     formatId: text("format_id"),
-    viewCount: integer("view_count").notNull().default(0),
-    followerCount: integer("follower_count").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    index("productions_user_idx").on(t.userId, t.createdAt),
-    index("productions_public_idx").on(t.isPublic, t.followerCount),
-  ],
-);
-
-export const productionFollows = pgTable(
-  "production_follows",
-  {
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    productionId: text("production_id")
-      .notNull()
-      .references(() => productions.id, { onDelete: "cascade" }),
-    createdAt: createdAt(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.productionId] }), index("production_follows_prod_idx").on(t.productionId)],
+  (t) => [index("productions_user_idx").on(t.userId, t.createdAt), index("productions_public_idx").on(t.isPublic, t.updatedAt)],
 );
 
 export type FormatStatus = "analyzing" | "ready" | "failed";
