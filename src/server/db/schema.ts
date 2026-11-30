@@ -42,6 +42,7 @@ import type {
   StoryMemory,
 } from "@/lib/director/schema";
 import type { RenderSettings, Timeline } from "@/lib/timeline/schema";
+import type { FormatSourceMeta, FormatSpec } from "@/lib/director/format";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
@@ -403,10 +404,59 @@ export const productions = pgTable(
     publicSlug: text("public_slug").unique(),
     streamStatus: text("stream_status").$type<"idle" | "live" | "ended">().notNull().default("idle"),
     lastError: text("last_error"),
+    /** Storytelling format this production follows (formats.id or a built-in `builtin:<slug>`). */
+    formatId: text("format_id"),
+    viewCount: integer("view_count").notNull().default(0),
+    followerCount: integer("follower_count").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("productions_user_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("productions_user_idx").on(t.userId, t.createdAt),
+    index("productions_public_idx").on(t.isPublic, t.followerCount),
+  ],
+);
+
+export const productionFollows = pgTable(
+  "production_follows",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    productionId: text("production_id")
+      .notNull()
+      .references(() => productions.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.productionId] }), index("production_follows_prod_idx").on(t.productionId)],
+);
+
+export type FormatStatus = "analyzing" | "ready" | "failed";
+export type FormatSourcePlatform = "youtube" | "tiktok" | "upload" | "other";
+
+/** Reusable storytelling formats learned from a reference video ("make videos like this"). */
+export const formats = pgTable(
+  "formats",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    sourceUrl: text("source_url"),
+    sourcePlatform: text("source_platform").$type<FormatSourcePlatform>().notNull().default("other"),
+    sourceAssetId: text("source_asset_id"),
+    sourceMeta: jsonb("source_meta").$type<FormatSourceMeta>().notNull().default({}),
+    spec: jsonb("spec").$type<FormatSpec | null>(),
+    status: text("status").$type<FormatStatus>().notNull().default("analyzing"),
+    error: text("error"),
+    isPublic: boolean("is_public").notNull().default(false),
+    usesCount: integer("uses_count").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("formats_user_idx").on(t.userId, t.createdAt), index("formats_public_idx").on(t.isPublic, t.usesCount)],
 );
 
 export type EpisodeStatus =
@@ -686,4 +736,5 @@ export type TimelineRow = typeof timelines.$inferSelect;
 export type RenderRow = typeof renders.$inferSelect;
 export type CharacterRow = typeof characters.$inferSelect;
 export type ProviderCredentialRow = typeof providerCredentials.$inferSelect;
+export type FormatRow = typeof formats.$inferSelect;
 export type McpConnectionRow = typeof mcpConnections.$inferSelect;

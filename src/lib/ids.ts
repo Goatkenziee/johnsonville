@@ -24,4 +24,5 @@ export const ID_PREFIX = {
   mcp: "mcp",
   notification: "ntf",
   transaction: "txn",
+  format: "fmt",
 } as const;
