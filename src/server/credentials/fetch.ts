@@ -4,7 +4,8 @@ import "server-only";
  * ComfyUI, Google file download). Maps HTTP failures to ProviderError with retryability:
  * network errors, 408, 429 and 5xx are retryable; other 4xx are not.
  */
-import { ProviderError } from "@/server/providers/types";
+import { ProviderError, type ResolvedInput } from "@/server/providers/types";
+import type { InputRole } from "@/lib/types/generation";
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 
@@ -92,4 +93,24 @@ export function requireField(credentials: Record<string, string>, key: string, l
   const v = credentials[key]?.trim();
   if (!v) throw new ProviderError(`${label} credentials are missing "${key}"`, false, 401);
   return v;
+}
+
+// ---------------------------------------------------------------------------------------
+// Input helpers shared by the direct adapters
+// ---------------------------------------------------------------------------------------
+export function inputsWithRole(inputs: ResolvedInput[], ...roles: InputRole[]): ResolvedInput[] {
+  return inputs.filter((i) => roles.includes(i.role));
+}
+
+export function firstInput(inputs: ResolvedInput[], ...roles: InputRole[]): ResolvedInput | undefined {
+  for (const role of roles) {
+    const hit = inputs.find((i) => i.role === role);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+/** Image inputs acting as the start frame (explicit start_frame, else a source image). */
+export function startFrame(inputs: ResolvedInput[]): ResolvedInput | undefined {
+  return firstInput(inputs.filter((i) => i.kind === "image"), "start_frame", "source_image");
 }
