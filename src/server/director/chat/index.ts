@@ -212,8 +212,9 @@ function toolDefs(): BetaTool[] {
   return CHAT_TOOLS.map((t) => ({
     name: t.name,
     description: t.description,
+    // Inputs are validated with the zod schema before a tool runs (errors go back to Claude as
+    // tool errors), so `strict` grammar mode is not needed and its schema-size limits don't apply.
     input_schema: transformJSONSchema(z.toJSONSchema(t.schema, { io: "input", reused: "ref" }) as Record<string, unknown>) as BetaTool["input_schema"],
-    strict: true,
   }));
 }
 
