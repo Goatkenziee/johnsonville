@@ -33,15 +33,15 @@ export function ReadinessPanel({
   formatId,
   qualityTier,
   className,
-  onSummary,
+  onData,
 }: {
   mode: ReadinessMode;
   minutes: number;
   formatId?: string | null;
   qualityTier?: "draft" | "standard" | "premium";
   className?: string;
-  /** Lets the parent show a hint on its primary button (e.g. offline preview). */
-  onSummary?: (s: ReadinessDTO["summary"] | null) => void;
+  /** Lets the parent show the estimate / a hint on its primary button. */
+  onData?: (d: ReadinessDTO | null) => void;
 }) {
   const params = React.useMemo(
     () => ({ mode, minutes: Math.max(0.2, Math.round(minutes * 10) / 10), ...(formatId ? { formatId } : {}), ...(qualityTier ? { qualityTier } : {}) }),
@@ -51,8 +51,8 @@ export function ReadinessPanel({
   const data = q.data;
 
   React.useEffect(() => {
-    onSummary?.(data?.summary ?? null);
-  }, [data, onSummary]);
+    onData?.(data ?? null);
+  }, [data, onData]);
 
   return (
     <section className={cn("rounded-[6px] border border-border bg-surface", className)} aria-label="Production readiness">
