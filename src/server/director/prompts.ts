@@ -5,6 +5,7 @@ import "server-only";
  * model-ready image / video / audio prompts. Film-grammar rules follow research 07 §4–§7.
  */
 import { CAMERA_MOTIONS } from "@/lib/presets";
+import { NARRATOR_KEY, describeFormatSpec, type FormatSpec } from "@/lib/director/format";
 import type { EpisodeScript, ProductionFormat, ShotSpec, StoryBible, StoryMemory } from "@/lib/director/schema";
 
 // ---------------------------------------------------------------------------
@@ -112,6 +113,24 @@ export function formatGuidance(format: ProductionFormat): string {
     default:
       return "Short film: cinematic, emotionally clear, visual storytelling first; dialogue only where it matters.";
   }
+}
+
+/**
+ * The binding recipe block injected into the showrunner / screenwriter prompts when a
+ * production follows a format ("make videos like this").
+ */
+export function formatBrief(spec: FormatSpec, opts: { targetSec: number; episodeIndex?: number; stage: "bible" | "script" }): string {
+  const common = describeFormatSpec(spec, { targetSec: opts.targetSec, episodeIndex: opts.episodeIndex });
+  if (opts.stage === "bible") {
+    return `FORMAT RECIPE (binding — the bible must serve it):\n${common}\nBible rules for this format: visualStyle must be this recipe's look, lighting, palette and camera language; music is this recipe's score; ${
+      spec.narration.enabled ? `include a character with key "${NARRATOR_KEY}", role "narrator" (voice only, never on screen; its "appearance" is "unseen narrator", voice = the narration voice above); ` : "do not add a narrator; "
+    }the seriesArc premise must let this recipe repeat every episode with fresh stories.`;
+  }
+  return `FORMAT RECIPE (binding — follow it over your own habits):\n${common}\nScript rules for this format:\n- Lay the scenes and shots along the beat timing above; the shot list's cumulative time must hit each beat's percentage window.\n- Shot durations follow the pacing statistics (average ${spec.visual.shotLengthAvgSec}s, ±${spec.visual.shotLengthVarianceSec}s) and the shot-size mix; do not default to the usual 5-8 s shots.\n${
+    spec.narration.enabled
+      ? `- Narration is the spine: every shot that is narrated carries a dialogue line with characterKey "${NARRATOR_KEY}" (never listed in the shot's visible characters). Each line must fit its shot: at most ${(spec.narration.wpm / 60).toFixed(1)} words per second of shot duration, minus 0.5 s of air.\n`
+      : "- No narrator: do not write narrator lines.\n"
+  }- First shot = the hook. endHook = the recipe's end hook, concretely for this episode.\n- Captions are burned in automatically from dialogue/narration when the recipe has them; never put caption text in image prompts.`;
 }
 
 export function memoryBlock(memory: StoryMemory, provisional?: { title: string; synopsis: string; endHook: string } | null): string {

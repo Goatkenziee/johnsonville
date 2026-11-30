@@ -81,6 +81,9 @@ export function ModelRow({ m, title = "Choose a model", className }: { m: KindMo
 // Submitting
 // ---------------------------------------------------------------------------
 
+/** Generation body with optional params and inputs. */
+export type GenInput = Omit<CreateGenerationInput, "inputs" | "params"> & { inputs?: CreateGenerationInput["inputs"]; params?: GenerationParams };
+
 export function newBatchKey(prefix = "tool"): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
 }
@@ -105,10 +108,10 @@ export function useCreateGenerations() {
   const qc = useQueryClient();
   const toastError = useToastError();
   return React.useCallback(
-    async (bodies: CreateGenerationInput[], success?: string): Promise<GenerationDTO[] | null> => {
+    async (bodies: GenInput[], success?: string): Promise<GenerationDTO[] | null> => {
       try {
         const out: GenerationDTO[] = [];
-        for (const b of bodies) out.push(await api.createGeneration(b));
+        for (const b of bodies) out.push(await api.createGeneration({ ...b, params: b.params ?? {}, inputs: b.inputs ?? [] }));
         void qc.invalidateQueries({ queryKey: ["generations"] });
         void qc.invalidateQueries({ queryKey: qk.me });
         if (success) toast.success(success);

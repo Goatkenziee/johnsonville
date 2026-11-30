@@ -5,6 +5,7 @@ import "server-only";
  * a valid StoryBible / EpisodeScript so the rest of the pipeline is identical.
  */
 import { CAMERA_MOTIONS } from "@/lib/presets";
+import { NARRATOR_KEY, beatAt, formatShotDurations, musicLevelAt, type FormatSpec } from "@/lib/director/format";
 import type {
   EditReview,
   EpisodeScript,
@@ -92,6 +93,8 @@ export function mockBible(input: {
   language: string;
   linked: LinkedCast[];
   maxEpisodes?: number | null;
+  /** Storytelling format to follow (look, narration, music, genre). */
+  formatSpec?: FormatSpec | null;
 }): StoryBible {
   const seed = hash(input.prompt);
   const phrase = keyPhrase(input.prompt);
@@ -144,24 +147,47 @@ export function mockBible(input: {
     },
   ];
   const endless = input.mode === "infinite";
+  const fmt = input.formatSpec ?? null;
+  if (fmt?.narration.enabled && !characters.some((c) => c.key === NARRATOR_KEY)) {
+    characters.push({
+      key: NARRATOR_KEY,
+      name: "Narrator",
+      role: "narrator",
+      appearance: "unseen narrator (voice only, never on screen)",
+      wardrobe: "n/a",
+      personality: fmt.narration.tone,
+      voice: { description: fmt.narration.voice },
+    });
+  }
   return {
     title,
     logline: `${characters[0]!.name} is pulled into ${phrase.toLowerCase()} and must decide what it is worth.`,
-    genre: input.format === "documentary" ? "documentary" : "drama",
-    tone: "hopeful, intimate, with moments of wonder",
+    genre: fmt?.genre ?? (input.format === "documentary" ? "documentary" : "drama"),
+    tone: fmt?.narration.enabled ? fmt.narration.tone : "hopeful, intimate, with moments of wonder",
     themes: ["belonging", "courage", "change"],
     language: input.language,
-    visualStyle: formatLook(input.format, input.style),
+    visualStyle: fmt
+      ? {
+          summary: input.style?.trim() || fmt.visual.look,
+          palette: fmt.visual.palette,
+          lighting: fmt.visual.lighting,
+          camera: fmt.visual.cameraLanguage,
+          filmStock: "",
+          negative: `text, watermark, logos, extra limbs, distorted hands${fmt.dontList.length ? `, ${fmt.dontList.slice(0, 3).join(", ")}` : ""}`,
+        }
+      : formatLook(input.format, input.style),
     characters,
     locations,
-    music: { style: "modern cinematic", instrumentation: "felt piano, warm strings, soft synth pads", mood: "wistful building to hopeful", tempoBpm: 84 },
+    music: fmt
+      ? { style: fmt.music.style, instrumentation: fmt.music.style, mood: `${fmt.music.intensity} intensity, ${fmt.genre}`, tempoBpm: fmt.music.intensity === "high" ? 120 : fmt.music.intensity === "medium" ? 96 : 76 }
+      : { style: "modern cinematic", instrumentation: "felt piano, warm strings, soft synth pads", mood: "wistful building to hopeful", tempoBpm: 84 },
     seriesArc: {
-      premise: `${title}: each chapter brings ${characters[0]!.name} closer to the truth behind ${phrase.toLowerCase()}.`,
+      premise: fmt ? `${title}: ${fmt.loglinePattern}` : `${title}: each chapter brings ${characters[0]!.name} closer to the truth behind ${phrase.toLowerCase()}.`,
       endless,
       plannedEpisodes: input.mode === "one_shot" ? 1 : (input.maxEpisodes ?? (endless ? undefined : 3)),
     },
     continuityRules: [
-      ...characters.map((c) => `${c.name} always wears ${c.wardrobe}`),
+      ...characters.filter((c) => c.key !== NARRATOR_KEY).map((c) => `${c.name} always wears ${c.wardrobe}`),
       "Keep the protagonist on screen left in two-shots",
       "Golden-hour warmth in the main location, cool blue at the threshold",
     ],
@@ -192,6 +218,48 @@ function durations(total: number, n: number): number[] {
   return out;
 }
 
+type ShotSize = ShotSpec["shotSize"];
+
+/** Spread the format's shot-size mix over n shots (smooth weighted round-robin, deterministic). */
+function sizeSequence(fmt: FormatSpec, n: number): ShotSize[] {
+  const mix = fmt.visual.shotTypes.filter((t) => t.pct > 0);
+  if (!mix.length) return Array.from({ length: n }, () => "medium" as ShotSize);
+  const total = mix.reduce((a, t) => a + t.pct, 0);
+  const given = mix.map(() => 0);
+  const out: ShotSize[] = [];
+  for (let i = 0; i < n; i++) {
+    let best = 0;
+    let bestDeficit = -Infinity;
+    mix.forEach((t, j) => {
+      const deficit = (t.pct / total) * (i + 1) - given[j]!;
+      if (deficit > bestDeficit) {
+        bestDeficit = deficit;
+        best = j;
+      }
+    });
+    given[best]!++;
+    out.push(mix[best]!.size);
+  }
+  return out;
+}
+
+/** Which of the four shot templates (establishing / two-shot / close / insert) fits a shot size. */
+function patternForSize(size: ShotSize): number {
+  if (size === "extreme_wide" || size === "wide" || size === "full" || size === "aerial") return 0;
+  if (size === "close" || size === "medium_close" || size === "extreme_close") return 2;
+  if (size === "insert") return 3;
+  return 1;
+}
+
+const NARRATION_FILLER = ["the light shifts and nothing is quite as it was", "every small detail begins to matter", "somewhere ahead the answer is waiting", "and still the story moves on", "no one notices until it is too late"];
+
+/** A narration line that fits `maxWords` (what the narrator can say within the shot at the format's pace). */
+function narrationLine(hero: string, beat: { name: string; purpose: string } | null, maxWords: number, k: number): string {
+  const lead = beat ? `${hero} ${beat.purpose.charAt(0).toLowerCase()}${beat.purpose.slice(1)}` : hero;
+  const words = `${lead}, ${NARRATION_FILLER[k % NARRATION_FILLER.length]!}, ${NARRATION_FILLER[(k + 2) % NARRATION_FILLER.length]!}`.replace(/\.$/, "").split(/\s+/);
+  return `${words.slice(0, Math.max(3, maxWords)).join(" ").replace(/[,;:]+$/, "")}.`;
+}
+
 export function mockScript(input: {
   bible: StoryBible;
   episodeIndex: number;
@@ -199,17 +267,41 @@ export function mockScript(input: {
   format: ProductionFormat;
   memory: StoryMemory;
   steering: string[];
+  /** Storytelling format: shot pacing, shot-size mix, beats -> scenes, narration, transitions. */
+  formatSpec?: FormatSpec | null;
 }): EpisodeScript {
   const { bible, episodeIndex: ep } = input;
+  const fmt = input.formatSpec ?? null;
   const seed = hash(`${bible.title}:${ep}`);
-  const nShots = Math.min(40, Math.max(2, Math.round(input.targetSeconds / 5)));
-  const nScenes = Math.min(6, Math.max(1, Math.ceil(input.targetSeconds / 30)), nShots);
-  const lens = durations(input.targetSeconds, nShots);
-  const [hero, ally] = [bible.characters[0]!, bible.characters[1] ?? bible.characters[0]!];
+  const lens = fmt ? formatShotDurations(fmt, input.targetSeconds).slice(0, 80) : durations(input.targetSeconds, Math.min(40, Math.max(2, Math.round(input.targetSeconds / 5))));
+  const nShots = lens.length;
+  const nScenes = fmt ? Math.min(fmt.structure.beats.length || 1, nShots) : Math.min(6, Math.max(1, Math.ceil(input.targetSeconds / 30)), nShots);
+  const cast = bible.characters.filter((c) => c.key !== NARRATOR_KEY);
+  const [hero, ally] = [cast[0] ?? bible.characters[0]!, cast[1] ?? cast[0] ?? bible.characters[0]!];
+  const sizes = fmt ? sizeSequence(fmt, nShots) : null;
+  // Cumulative start of every shot (percent of the runtime) -> beat / scene.
+  const startPct = lens.map((_, i) => (lens.slice(0, i).reduce((a, b) => a + b, 0) / Math.max(1, lens.reduce((a, b) => a + b, 0))) * 100);
+  const sceneOfShot = (i: number): number => {
+    if (!fmt) return -1;
+    const beat = beatAt(fmt, startPct[i]!);
+    const bi = beat ? fmt.structure.beats.indexOf(beat) : 0;
+    return Math.min(nScenes - 1, Math.max(0, bi));
+  };
   const note = input.steering.length ? input.steering.join(" ") : null;
   const anime = input.format === "anime";
   const scenes: EpisodeScript["scenes"] = Array.from({ length: nScenes }, (_, i) => {
     const loc = bible.locations[(i + ep) % bible.locations.length]!;
+    const beat = fmt?.structure.beats[i];
+    if (fmt && beat) {
+      return {
+        index: i,
+        heading: `${i % 2 ? "EXT." : "INT."} ${loc.name.toUpperCase()} - ${beat.name.toUpperCase()}`,
+        locationKey: loc.key,
+        summary: `${beat.name}: ${beat.purpose}`,
+        mood: beat.purpose,
+        musicCue: `${fmt.music.style}, intensity ${musicLevelAt(fmt, (beat.startPct + beat.endPct) / 2).toFixed(1)}`,
+      };
+    }
     return {
       index: i,
       heading: `${i % 2 ? "EXT." : "INT."} ${loc.name.toUpperCase()} - ${(loc.timeOfDay ?? "day").toUpperCase()}`,
@@ -221,11 +313,14 @@ export function mockScript(input: {
   });
   const perScene = Math.ceil(nShots / nScenes);
   const shots: ShotSpec[] = [];
+  const sceneFirst = new Map<number, number>();
   for (let i = 0; i < nShots; i++) {
-    const sceneIndex = Math.min(nScenes - 1, Math.floor(i / perScene));
+    const sceneIndex = fmt ? sceneOfShot(i) : Math.min(nScenes - 1, Math.floor(i / perScene));
+    if (!sceneFirst.has(sceneIndex)) sceneFirst.set(sceneIndex, i);
     const scene = scenes[sceneIndex]!;
-    const posInScene = i - sceneIndex * perScene;
-    const pattern = posInScene % 4;
+    const posInScene = fmt ? i - sceneFirst.get(sceneIndex)! : i - sceneIndex * perScene;
+    const size = sizes?.[i];
+    const pattern = size ? patternForSize(size) : posInScene % 4;
     const shotKey = `s${sceneIndex + 1}-${String(posInScene + 1).padStart(2, "0")}`;
     const common = {
       key: shotKey,
@@ -234,13 +329,13 @@ export function mockScript(input: {
       locationKey: scene.locationKey,
       negativePrompt: undefined,
       ambience: sceneIndex % 2 ? "wind and distant city hum" : "quiet room tone, soft hum of lamps",
-      transitionIn: (i === 0 ? "fade_from_black" : posInScene === 0 ? "dissolve" : "cut") as ShotSpec["transitionIn"],
+      transitionIn: (i === 0 ? "fade_from_black" : posInScene === 0 ? (fmt ? (fmt.editing.transitions.find((t) => t !== "cut") ?? "cut") : "dissolve") : "cut") as ShotSpec["transitionIn"],
     };
     const steerAction = note && i === 1 ? ` Following the producer's note: ${note}.` : "";
     if (pattern === 0) {
       shots.push({
         ...common,
-        shotSize: "wide",
+        shotSize: size ?? "wide",
         angle: "eye_level",
         cameraMotionId: motion("establishing", seed + i),
         lens: "24mm",
@@ -256,7 +351,7 @@ export function mockScript(input: {
     } else if (pattern === 1) {
       shots.push({
         ...common,
-        shotSize: "medium",
+        shotSize: size ?? "medium",
         angle: "eye_level",
         cameraMotionId: motion("character", seed + i),
         lens: "35mm",
@@ -272,7 +367,7 @@ export function mockScript(input: {
     } else if (pattern === 2) {
       shots.push({
         ...common,
-        shotSize: "close",
+        shotSize: size ?? "close",
         angle: "eye_level",
         cameraMotionId: motion("dialogue", seed + i),
         lens: "85mm",
@@ -288,7 +383,7 @@ export function mockScript(input: {
     } else {
       shots.push({
         ...common,
-        shotSize: "insert",
+        shotSize: size ?? "insert",
         angle: "high",
         cameraMotionId: motion("detail", seed + i),
         lens: "50mm macro",
@@ -303,6 +398,20 @@ export function mockScript(input: {
       });
     }
   }
+  if (fmt) {
+    const narrated = fmt.narration.enabled && bible.characters.some((c) => c.key === NARRATOR_KEY);
+    shots.forEach((shot, i) => {
+      let lines = shot.dialogue;
+      if (fmt.dialogue.density === "none") lines = [];
+      else if (fmt.dialogue.density === "sparse" && i % 3 !== 2) lines = [];
+      if (narrated) {
+        const beat = beatAt(fmt, startPct[i]!);
+        const maxWords = Math.min(45, Math.floor((fmt.narration.wpm / 60) * Math.max(0, shot.durationSec - 0.5)));
+        if (maxWords >= 3) lines = [{ characterKey: NARRATOR_KEY, line: narrationLine(hero.name, beat, maxWords, i + ep), delivery: fmt.narration.tone }, ...lines.slice(0, 1)];
+      }
+      shot.dialogue = lines;
+    });
+  }
   const prevHook = input.memory.episodes.at(-1)?.endHook;
   return {
     episodeIndex: ep,
@@ -310,7 +419,7 @@ export function mockScript(input: {
     synopsis: `${prevHook ? `After ${prevHook.toLowerCase().replace(/\.$/, "")}, ` : ""}${hero.name} and ${ally.name} move closer to the truth.${note ? ` ${note}` : ""}`,
     scenes,
     shots,
-    endHook: `${hero.name} realizes the journey has only begun.`,
+    endHook: fmt ? `${fmt.hooks.endHook} (${hero.name} realizes the journey has only begun.)` : `${hero.name} realizes the journey has only begun.`,
     titleCard: ep === 0 ? bible.title : `Part ${ep + 1}`,
   };
 }

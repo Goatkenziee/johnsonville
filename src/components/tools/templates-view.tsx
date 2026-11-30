@@ -154,7 +154,7 @@ function Runner({ t }: { t: AppTemplateDTO }) {
           <p className="text-[13.5px] leading-relaxed text-muted">{t.description}</p>
           <ModelRow m={m} title="Choose a model" />
           {t.inputs.map((inp, i) => {
-            const accept = inp.accept.startsWith("video") ? "video" : inp.accept.startsWith("audio") ? "audio" : "image";
+            const accept = (inp.accept ?? "image/*").startsWith("video") ? "video" : (inp.accept ?? "").startsWith("audio") ? "audio" : "image";
             const k = inputKey(i, inp.role);
             return (
               <Field key={k} label={inp.label} hint={inp.required ? undefined : "Optional"}>
