@@ -227,8 +227,8 @@ export function ShowcaseView({ signedIn }: { signedIn: boolean }) {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="mx-auto w-full max-w-[1800px] px-1 pb-16 md:px-2">
-      <div className="flex flex-wrap items-end justify-between gap-4 px-3 pb-5 pt-6 md:px-4 md:pt-8">
+    <div className="mx-auto w-full max-w-[1800px] px-4 pb-16 md:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 pt-6 md:pt-8">
         <div>
           <h1 className="t-title text-[26px]">Showcase</h1>
           <p className="mt-1 text-sm text-muted">What people are making. Open any take to see the prompt and settings, then recreate it.</p>
@@ -270,7 +270,7 @@ export function ShowcaseView({ signedIn }: { signedIn: boolean }) {
           ))}
         </div>
       ) : feed.isError ? (
-        <div className="mx-3 flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-6 py-16 text-center md:mx-4">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface px-6 py-16 text-center">
           <p className="text-[15px] font-semibold">The showcase didn&rsquo;t load</p>
           <p className="max-w-md text-sm text-muted">Something went wrong on our side. Your work is safe. Try again in a moment.</p>
           <Button variant="outline" size="sm" onClick={() => void feed.refetch()}>
@@ -278,7 +278,7 @@ export function ShowcaseView({ signedIn }: { signedIn: boolean }) {
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <div className="mx-3 flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-6 py-16 text-center md:mx-4">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface px-6 py-16 text-center">
           <ImageIcon className="size-6 text-subtle" strokeWidth={1.6} aria-hidden />
           <p className="text-[15px] font-semibold">{modality === "all" && modelId === "all" ? "Nothing has been published yet" : "Nothing matches these filters"}</p>
           <p className="max-w-md text-sm text-muted">

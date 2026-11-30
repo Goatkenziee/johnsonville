@@ -4,6 +4,12 @@ import { Check, Copy } from "lucide-react";
 import { Button, toast } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
+const noopSubscribe = () => () => {};
+/** window.location.origin on the client, empty during SSR. */
+export function useOrigin(): string {
+  return React.useSyncExternalStore(noopSubscribe, () => window.location.origin, () => "");
+}
+
 export function useCopy() {
   const [copied, setCopied] = React.useState<string | null>(null);
   const copy = React.useCallback(async (key: string, text: string) => {

@@ -25,7 +25,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn, formatCredits, formatDuration } from "@/lib/utils";
-import { CopyRow, embedSnippet, useCopy } from "@/components/player/share-bits";
+import { CopyRow, embedSnippet, useCopy, useOrigin } from "@/components/player/share-bits";
 import { BiblePanel } from "./bible-panel";
 import { DirectorChat } from "./director-chat";
 import { ShotBoard } from "./shot-board";
@@ -275,7 +275,6 @@ function TitleEditor({ id, title, editable, onSaved }: { id: string; title: stri
   const [editing, setEditing] = React.useState(false);
   const [value, setValue] = React.useState(title);
   const ref = React.useRef<HTMLInputElement>(null);
-  React.useEffect(() => setValue(title), [title]);
   React.useEffect(() => {
     if (editing) ref.current?.select();
   }, [editing]);
@@ -316,7 +315,7 @@ function TitleEditor({ id, title, editable, onSaved }: { id: string; title: stri
       />
     );
   return editable ? (
-    <button type="button" onClick={() => setEditing(true)} className="group flex max-w-full items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Rename ${title}`}>
+    <button type="button" onClick={() => { setValue(title); setEditing(true); }} className="group flex max-w-full items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Rename ${title}`}>
       <h1 className="t-title truncate text-[18px] leading-tight text-fg">{title}</h1>
       <Pencil className="size-3.5 flex-none text-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
     </button>
@@ -329,8 +328,7 @@ function SharePopover({ state, onChanged }: { state: ProductionStateDTO; onChang
   const { production: p, isOwner } = state;
   const { copied, copy } = useCopy();
   const key = p.publicSlug ?? p.id;
-  const [origin, setOrigin] = React.useState("");
-  React.useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useOrigin();
   const toggle = useMutation({
     mutationFn: (isPublic: boolean) => api.updateProduction(p.id, { isPublic }),
     onSuccess: (_d, isPublic) => {

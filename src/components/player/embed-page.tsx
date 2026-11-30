@@ -2,13 +2,13 @@
 import * as React from "react";
 import { ChannelPlayer } from "./channel-player";
 import { useWatch } from "./watch-page";
+import { useOrigin } from "./share-bits";
 import { BRAND } from "@/lib/brand";
 
 /** Chromeless channel player for iframes. Autoplays muted; the viewer unmutes. */
 export function EmbedPage({ id }: { id: string }) {
   const q = useWatch(id);
-  const [origin, setOrigin] = React.useState("");
-  React.useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useOrigin();
   const data = q.data;
   const published = data?.episodes.filter((e) => e.status === "published") ?? [];
   const latest = published[published.length - 1] ?? null;

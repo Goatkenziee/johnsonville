@@ -6,6 +6,7 @@
 import "./generation"; // generation.run — src/server/generation
 import "./media"; // asset.process (probe, thumbnails, posters, waveforms)
 import "./director"; // director.* — src/server/director
+import "./director-chat"; // director.chat — src/server/director/chat
 import "./render"; // render.timeline, stream.publish — src/server/editor
 import "./maintenance"; // maintenance.* (cleanup, stale locks)
 import "./formats"; // format.analyze — src/server/formats

@@ -83,22 +83,32 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
   const [pps, setPps] = React.useState(48);
   const [ripple, setRipple] = React.useState(true);
   const [save, setSave] = React.useState<SaveState>("saved");
-  const [renderOpen, setRenderOpen] = React.useState<null | "preview" | "export">(null);
+  const [renderOpen, setRenderOpenRaw] = React.useState<null | "preview" | "export">(null);
+  const [renderKey, setRenderKey] = React.useState(0);
+  const setRenderOpen = (v: null | "preview" | "export") => {
+    if (v) setRenderKey((k) => k + 1);
+    setRenderOpenRaw(v);
+  };
   const [inspectorOpen, setInspectorOpen] = React.useState(false);
   const clock = React.useMemo(() => new Clock(), []);
   const tlRef = React.useRef(tl);
-  tlRef.current = tl;
+  React.useLayoutEffect(() => {
+    tlRef.current = tl;
+  });
   const version = React.useRef(dto.version);
   const past = React.useRef<Timeline[]>([]);
   const future = React.useRef<Timeline[]>([]);
-  const [, bump] = React.useReducer((n: number) => n + 1, 0);
+  const [hist, setHist] = React.useState({ u: 0, r: 0 });
+  const bump = React.useCallback(() => setHist({ u: past.current.length, r: future.current.length }), []);
   const lastEdit = React.useRef<{ key: string; at: number } | null>(null);
   const savedRef = React.useRef<Timeline>(dto.data);
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   const duration = React.useMemo(() => timelineDurationMs(tl), [tl]);
   const durationRef = React.useRef(duration);
-  durationRef.current = duration;
+  React.useLayoutEffect(() => {
+    durationRef.current = duration;
+  });
   const fps = tl.fps;
 
   // ----------------------------------------------------------------- history
@@ -393,8 +403,8 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
 
   const { ref: fitRef, box } = useFit(tl.width / tl.height);
   const empty = tl.tracks.every((t) => t.clips.length === 0);
-  const canUndo = past.current.length > 0;
-  const canRedo = future.current.length > 0;
+  const canUndo = hist.u > 0;
+  const canRedo = hist.r > 0;
   const selected = findClip(tl, selectedId);
   const inspector = <Inspector timeline={tl} assets={assets} selectedId={selectedId} productionId={dto.productionId} onEdit={edit} onToggleTrack={toggleTrack} />;
 
@@ -464,7 +474,7 @@ function EditorView({ dto }: { dto: TimelineDTO }) {
         </SheetContent>
       </Sheet>
 
-      <RenderDialog open={renderOpen !== null} onOpenChange={(o) => !o && setRenderOpen(null)} timelineId={dto.id} preview={renderOpen === "preview"} beforeRender={flush} />
+      <RenderDialog key={renderKey} open={renderOpen !== null} onOpenChange={(o) => !o && setRenderOpen(null)} timelineId={dto.id} preview={renderOpen === "preview"} beforeRender={flush} />
 
       <Dialog open={save === "conflict"} onOpenChange={() => {}}>
         <DialogContent size="sm" hideClose onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>

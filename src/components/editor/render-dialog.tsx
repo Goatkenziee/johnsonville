@@ -38,10 +38,6 @@ export function RenderDialog({
   const [burn, setBurn] = React.useState(false);
   const [renderId, setRenderId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (open) setRenderId(null);
-  }, [open, preview]);
-
   const start = useMutation({
     mutationFn: async () => {
       const saved = await beforeRender();
@@ -107,7 +103,6 @@ export function RenderDialog({
               </>
             ) : r.status === "succeeded" && r.output ? (
               <>
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                 <video src={r.output.url} controls className="w-full rounded-md bg-black" />
                 <div className="flex flex-wrap gap-2">
                   <Button variant="primary" asChild>

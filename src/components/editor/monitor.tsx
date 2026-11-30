@@ -46,10 +46,12 @@ export function Monitor({ timeline, assets, clock, playing, rate, className }: P
   const assetsRef = React.useRef(assets);
   const playingRef = React.useRef(playing);
   const rateRef = React.useRef(rate);
-  tlRef.current = timeline;
-  assetsRef.current = assets;
-  playingRef.current = playing;
-  rateRef.current = rate;
+  React.useLayoutEffect(() => {
+    tlRef.current = timeline;
+    assetsRef.current = assets;
+    playingRef.current = playing;
+    rateRef.current = rate;
+  });
 
   const sync = React.useCallback(() => {
     const tl = tlRef.current;

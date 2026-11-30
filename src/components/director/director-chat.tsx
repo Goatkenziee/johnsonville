@@ -71,7 +71,7 @@ export function DirectorChat({ state }: { state: ProductionStateDTO }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" role="log" aria-live="polite" aria-label="Director conversation">
         {messages.length === 0 ? (
-          <p className="text-[13px] leading-relaxed text-subtle">The Director reports here as it works. Tell it what to change at any time, for example "Make episode 2 rainier" or "Hold on the lighthouse keeper longer".</p>
+          <p className="text-[13px] leading-relaxed text-subtle">The Director reports here as it works. Tell it what to change at any time, for example &ldquo;Make episode 2 rainier&rdquo; or &ldquo;Hold on the lighthouse keeper longer&rdquo;.</p>
         ) : (
           <ol className="space-y-4">
             {messages.map((m) => (

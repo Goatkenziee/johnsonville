@@ -229,25 +229,25 @@ function ShotRow({
 }
 
 function RetryDialog({ shot, productionId, onClose }: { shot: ShotDTO | null; productionId: string; onClose: () => void }) {
-  const qc = useQueryClient();
-  const [videoPrompt, setVideoPrompt] = React.useState("");
-  const [keyframePrompt, setKeyframePrompt] = React.useState("");
-  const [modelId, setModelId] = React.useState("auto");
-  const [redoKeyframe, setRedoKeyframe] = React.useState<"keep" | "redo">("keep");
-  const models = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000, enabled: !!shot });
+  return (
+    <Dialog open={!!shot} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="lg">{shot ? <RetryForm key={shot.id + shot.attempts} shot={shot} productionId={productionId} onClose={onClose} /> : null}</DialogContent>
+    </Dialog>
+  );
+}
 
-  React.useEffect(() => {
-    if (!shot) return;
-    const last = shot.qa[shot.qa.length - 1];
-    setVideoPrompt(last?.revisedVideoPrompt ?? shot.spec.videoPrompt);
-    setKeyframePrompt(last?.revisedKeyframePrompt ?? shot.spec.keyframePrompt);
-    setModelId(shot.modelId ?? "auto");
-    setRedoKeyframe("keep");
-  }, [shot]);
+function RetryForm({ shot, productionId, onClose }: { shot: ShotDTO; productionId: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const last = shot.qa[shot.qa.length - 1];
+  const [videoPrompt, setVideoPrompt] = React.useState(last?.revisedVideoPrompt ?? shot.spec.videoPrompt);
+  const [keyframePrompt, setKeyframePrompt] = React.useState(last?.revisedKeyframePrompt ?? shot.spec.keyframePrompt);
+  const [modelId, setModelId] = React.useState(shot.modelId ?? "auto");
+  const [redoKeyframe, setRedoKeyframe] = React.useState<"keep" | "redo">("keep");
+  const models = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000, enabled: true });
 
   const regen = useMutation({
     mutationFn: () =>
-      api.regenerateShot(shot!.id, {
+      api.regenerateShot(shot.id, {
         videoPrompt: videoPrompt.trim() || undefined,
         keyframePrompt: redoKeyframe === "redo" ? keyframePrompt.trim() || undefined : undefined,
         modelId: modelId === "auto" ? undefined : modelId,
@@ -261,8 +261,7 @@ function RetryDialog({ shot, productionId, onClose }: { shot: ShotDTO | null; pr
   });
 
   return (
-    <Dialog open={!!shot} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="lg">
+    <>
         <DialogHeader>
           <DialogTitle>Retry this shot</DialogTitle>
           <DialogDescription>Edit the prompts if the last take went wrong. Failed takes are not billed.</DialogDescription>
@@ -316,7 +315,6 @@ function RetryDialog({ shot, productionId, onClose }: { shot: ShotDTO | null; pr
             Retry shot
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

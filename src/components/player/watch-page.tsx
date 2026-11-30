@@ -10,7 +10,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger, Skeleton } from "@/com
 import { cn, formatDuration } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
 import { ChannelPlayer } from "./channel-player";
-import { CopyRow, embedSnippet, useCopy } from "./share-bits";
+import { CopyRow, embedSnippet, useCopy, useOrigin } from "./share-bits";
 
 const cssAspect = (ar: string) => {
   const [w, h] = ar.split(":").map(Number);
@@ -30,9 +30,8 @@ export function useWatch(id: string) {
 export function WatchPage({ id }: { id: string }) {
   const q = useWatch(id);
   const [replayId, setReplayId] = React.useState<string | null>(null);
-  const [origin, setOrigin] = React.useState("");
+  const origin = useOrigin();
   const { copied, copy } = useCopy();
-  React.useEffect(() => setOrigin(window.location.origin), []);
 
   return (
     <div className="min-h-dvh bg-background text-fg">

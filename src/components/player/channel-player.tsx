@@ -49,7 +49,9 @@ export function ChannelPlayer({
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const hlsRef = React.useRef<Hls | null>(null);
-  const [hlsFailed, setHlsFailed] = React.useState(false);
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
+  const hlsFailed = !!playlistUrl && failedUrl === playlistUrl;
+  const setHlsFailed = (v: boolean) => setFailedUrl(v ? (playlistUrl ?? null) : null);
   const [playing, setPlaying] = React.useState(false);
   const [muted, setMuted] = React.useState(true);
   const [time, setTime] = React.useState(0);
@@ -127,8 +129,6 @@ export function ChannelPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source?.kind, source?.url]);
 
-  // Reset HLS failure when the playlist changes.
-  React.useEffect(() => setHlsFailed(false), [playlistUrl]);
 
   React.useEffect(() => {
     const onFs = () => setFull(document.fullscreenElement === wrapRef.current);
