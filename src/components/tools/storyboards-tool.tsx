@@ -24,6 +24,10 @@ import { ModelRow, Notice, ToolGenerateButton, ToolLayout, newBatchKey, useCreat
 
 const COUNTS = [4, 6, 8, 9] as const;
 const BEATS = ["Wide establishing shot", "Medium shot of the subject", "Close-up on the key detail", "Over-the-shoulder angle", "Low angle, powerful", "Reaction close-up", "Moving shot, action peaks", "Insert detail", "Final wide, the aftermath"];
+/** A new seed per call (module scope so handlers stay pure to the linter). */
+function freshSeed(): number {
+  return Date.now() % 1_000_000;
+}
 const STORE = "cp.storyboards.v1";
 
 interface Board {
@@ -171,7 +175,7 @@ function Board({ boards, active, onSelect, onReplace, onDirector }: { boards: Bo
   const regenerate = async (g: GenerationDTO, i: number) => {
     if (!active) return;
     setRegen(i);
-    const out = await create([{ kind: g.kind, modelId: g.modelId, params: { ...g.params, seed: Date.now() % 1_000_000 }, inputs: g.inputs, parentId: g.id, idempotencyKey: newBatchKey("rg") }], "Regenerating frame");
+    const out = await create([{ kind: g.kind, modelId: g.modelId, params: { ...g.params, seed: freshSeed() }, inputs: g.inputs, parentId: g.id, idempotencyKey: newBatchKey("rg") }], "Regenerating frame");
     setRegen(null);
     if (out?.[0]) {
       onReplace(active.id, i, out[0].id);
