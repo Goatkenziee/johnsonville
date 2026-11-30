@@ -185,9 +185,6 @@ function TrackList({ tracks, onToggle }: { tracks: Track[]; onToggle: (id: strin
           </li>
         ))}
       </ul>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted">
-        <dt>Size</dt><dd className="text-fg">—</dd>
-      </dl>
     </div>
   );
 }
