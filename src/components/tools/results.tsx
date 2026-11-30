@@ -24,6 +24,8 @@ export interface ToolResultsProps {
   emptyTitle: string;
   emptyBody?: string;
   emptyIcon?: LucideIcon;
+  /** Extra client-side filter (e.g. only generations made by one template). */
+  filter?: (g: GenerationDTO) => boolean;
   /** Remix handler (loads a result back into the tool). */
   onRemix?: (g: GenerationDTO) => void;
   className?: string;
@@ -34,7 +36,7 @@ function modalityOf(kinds: TaskKind[]): "image" | "video" | "audio" {
   return m === "text" ? "audio" : m;
 }
 
-export function ToolResults({ kinds, title = "Results", emptyTitle, emptyBody, emptyIcon: Icon = AudioLines, onRemix, className }: ToolResultsProps) {
+export function ToolResults({ kinds, title = "Results", emptyTitle, emptyBody, emptyIcon: Icon = AudioLines, onRemix, className, filter }: ToolResultsProps) {
   const actions = useTakeActions();
   const modality = modalityOf(kinds);
   const kindKey = kinds.join(",");
@@ -48,7 +50,7 @@ export function ToolResults({ kinds, title = "Results", emptyTitle, emptyBody, e
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: (query) => (query.state.data?.pages.some((p) => p.items.some((g) => g.status === "queued" || g.status === "running")) ? 5000 : false),
   });
-  const all = React.useMemo(() => (q.data?.pages.flatMap((p) => p.items) ?? []).filter((g) => kinds.includes(g.kind)), [q.data, kinds]);
+  const all = React.useMemo(() => (q.data?.pages.flatMap((p) => p.items) ?? []).filter((g) => kinds.includes(g.kind) && (!filter || filter(g))), [q.data, kinds, filter]);
   const groups = React.useMemo(() => groupGenerations(all), [all]);
 
   React.useEffect(() => {

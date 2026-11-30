@@ -8,7 +8,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clapperboard, Film, LayoutGrid, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { Clapperboard, Film, LayoutGrid, Loader2, RotateCcw } from "lucide-react";
 import { Field, Seg } from "@/components/create/fields";
 import { useCast } from "@/components/create/script-box";
 import { Button, Textarea, toast } from "@/components/ui";
@@ -250,9 +250,6 @@ function Board({ boards, active, onSelect, onReplace, onDirector }: { boards: Bo
       {frames.isError ? <p className="mt-4 text-sm text-danger">Couldn&apos;t refresh the board. <button className="underline" onClick={() => frames.refetch()}>Retry</button></p> : null}
       {open !== null && open >= 0 && items.length ? <MediaLightbox open onOpenChange={(o) => !o && setOpen(null)} items={items} index={open} onIndexChange={setOpen} actions={actions} labelFor={(i) => `Frame ${(items[i]?.index ?? i) + 1}`} /> : null}
       {actions.confirmDialog}
-      <p className="sr-only">
-        <Sparkles aria-hidden />
-      </p>
     </section>
   );
 }
