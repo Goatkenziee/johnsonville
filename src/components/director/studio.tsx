@@ -78,7 +78,7 @@ function StudioSkeleton() {
       </div>
       <div className="grid flex-1 gap-px lg:grid-cols-[300px_1fr_340px]">
         <Skeleton className="hidden rounded-none lg:block" />
-        <Skeleton className="m-4 aspect-video rounded-[6px]" />
+        <div className="min-w-0 p-4"><Skeleton className="aspect-video w-full rounded-[6px]" /></div>
         <Skeleton className="hidden rounded-none lg:block" />
       </div>
     </div>
