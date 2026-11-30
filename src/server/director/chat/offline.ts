@@ -90,7 +90,7 @@ const MOODS: Array<[RegExp, string]> = [
   [/\bromantic\b/i, "romantic, warm, tender"],
   [/\benerg(y|etic)\b|\bhype\b|\bintense\b/i, "energetic, driving, intense"],
 ];
-const INSTRUMENTS = ["piano", "strings", "synth", "synthwave", "orchestra", "orchestral", "guitar", "jazz", "lofi", "lo-fi", "rock", "electronic", "choir", "drums", "hip hop", "hip-hop", "violin", "cello", "ambient", "trap", "techno", "folk", "chiptune"];
+const INSTRUMENTS = ["piano", "strings", "synth", "synthwave", "orchestra", "orchestral", "guitar", "jazz", "lo-fi", "rock", "electronic", "choir", "drums", "hip-hop", "violin", "cello", "ambient", "trap", "techno", "folk", "chiptune"];
 
 function musicIntent(text: string, episodeNumber: number | undefined): PlannedCall | null {
   if (!MUSIC_WORDS.test(text)) return null;

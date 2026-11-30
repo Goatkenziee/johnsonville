@@ -10,7 +10,7 @@
  */
 import type { AspectRatio } from "@/lib/types/generation";
 import type { ProductionFormat, ProductionSettings, StoryBible } from "./schema";
-import { DEFAULT_FORMAT_SPEC, type FormatSpec } from "./format";
+import { DEFAULT_FORMAT_SPEC, NARRATOR_KEY, type FormatSpec } from "./format";
 
 export type StylePipelineMode = "video" | "stills";
 export type CutRhythm = "slow" | "medium" | "fast";
@@ -254,7 +254,7 @@ export const STYLES: StyleDef[] = [
     recommendedModels: { image: "nano-banana-pro", video: "kling-4" },
     format: "short_film",
     sampleTopic: "a private eye takes a case from a client who doesn't exist",
-    keywords: ["noir", "black and white", "black & white", "film noir"],
+    keywords: ["noir", "film noir", "hard-boiled"],
   },
   {
     id: "retro-vhs",
@@ -402,8 +402,15 @@ export function applyStyleToSettings(settings: ProductionSettings, styleId: stri
 export function applyStyleToBible(bible: StoryBible, styleId: string): StoryBible {
   const style = getStyle(styleId);
   if (!style) return bible;
+  const n = style.pipeline.narration;
+  // Narrated styles need an (unseen) narrator in the cast for the writers to give lines to.
+  const characters =
+    n.enabled && !bible.characters.some((c) => c.key === NARRATOR_KEY)
+      ? [...bible.characters, { key: NARRATOR_KEY, name: "Narrator", role: "narrator", appearance: "unseen narrator (voice only, never on screen)", wardrobe: "none", personality: n.tone, voice: { description: n.voice } }]
+      : bible.characters;
   return {
     ...bible,
+    characters,
     visualStyle: { ...bible.visualStyle, summary: style.promptPrefix, negative: [style.negative, bible.visualStyle.negative].filter(Boolean).join(", ").slice(0, 1500) },
     music: { ...bible.music, style: style.pipeline.musicStyle },
   };
