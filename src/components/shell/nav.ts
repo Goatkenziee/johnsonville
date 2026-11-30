@@ -4,6 +4,7 @@ import {
   Compass,
   House,
   Image as ImageIcon,
+  Layers,
   LayoutGrid,
   LayoutTemplate,
   Library,
@@ -42,6 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Director",
     items: [
       { href: "/app/director", label: "Productions", icon: Clapperboard, hint: "One line in, a finished film out", keywords: ["director", "film", "series"] },
+      { href: "/app/formats", label: "Formats", icon: Layers, hint: "Make videos like this, episode after episode", keywords: ["format", "reference", "youtube", "tiktok", "clone", "style", "series"] },
       { href: "/app/channels", label: "Channels", icon: RadioTower, hint: "Endless shows that keep airing", keywords: ["live", "stream", "on air"] },
     ],
   },
