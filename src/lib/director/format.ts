@@ -480,5 +480,8 @@ export function getLibraryFormat(slug: string): LibraryFormat | undefined {
   return FORMAT_LIBRARY.find((f) => f.slug === slug);
 }
 
+/** Bible character key of the (unseen) voice-over narrator in narrated formats. */
+export const NARRATOR_KEY = "narrator";
+
 /** Id prefix used for built-in formats in productions.formatId. */
 export const BUILTIN_FORMAT_PREFIX = "builtin:";

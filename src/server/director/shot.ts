@@ -23,6 +23,7 @@ import { selectRoute } from "@/server/providers/registry";
 import { generationOutcomes, startGeneration, type GenOutcome } from "./gen";
 import { isFundingError, pauseForFunding } from "./lifecycle";
 import { keyframePromptFor, negativePromptFor, sfxPrompt, videoPromptFor } from "./prompts";
+import { NARRATOR_KEY } from "@/lib/director/format";
 import { qaShot } from "./qa";
 import { routeAudio, routeImage, routeVideo, speaksNatively } from "./routing";
 import { addMessage, addShotGenerations, listShots, loadEpisode, loadProduction, loadShot, updateShot } from "./store";
@@ -594,7 +595,7 @@ export async function runShotJob(job: JobContext<ShotJobPayload>): Promise<JobOu
         c.state.clipModel = chosen.modelId;
         c.state.clipKind = chosen.kind;
         const m = getModel(chosen.modelId);
-        c.state.nativeDialogue = !!m && c.shot.spec.dialogue.length > 0 && prod.settings.audio.dialogue && (await speaksNatively(prod.userId, m, chosen.kind));
+        c.state.nativeDialogue = !!m && c.shot.spec.dialogue.length > 0 && !c.shot.spec.dialogue.some((d) => d.characterKey === NARRATOR_KEY) && prod.settings.audio.dialogue && (await speaksNatively(prod.userId, m, chosen.kind));
       }
       await startAudio(c);
       if (!c.shot.clipAssetId || c.state.clipGen) {

@@ -46,6 +46,7 @@ function summary(p: ProductionRow, eps: EpisodeRow[], assets: Map<string, AssetD
     publicSlug: p.publicSlug,
     streamStatus: p.streamStatus,
     pendingApproval: p.pendingApproval,
+    formatId: p.formatId,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   };

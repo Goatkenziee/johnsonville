@@ -16,6 +16,7 @@ import { newId } from "@/lib/ids";
 import { generationOutcomes, startGeneration } from "./gen";
 import { assetImageParts } from "./images";
 import { JOB, isFundingError, pauseForFunding } from "./lifecycle";
+import { NARRATOR_KEY } from "@/lib/director/format";
 import { planBible, planEpisode, replanShots } from "./planner";
 import { platePrompt, sheetPrompt } from "./prompts";
 import { routeAudio, routeImage } from "./routing";
@@ -104,6 +105,7 @@ export async function runCastJob(ctx: JobContext<{ productionId: string }>): Pro
       for (const ch of bible.characters) {
         const link = byName.get(ch.name.trim().toLowerCase());
         castMap[ch.key] = { ...castMap[ch.key], ...(link ? { characterId: link.id } : {}) };
+        if (ch.key === NARRATOR_KEY) continue; // voice-over only: no on-screen identity to draw
         if (castMap[ch.key]?.sheetAssetId) continue;
         if (link?.sheetAssetId) {
           castMap[ch.key] = { ...castMap[ch.key], sheetAssetId: link.sheetAssetId };

@@ -9,6 +9,7 @@ import type { ProductionRow } from "@/server/db/schema";
 import { selectRoute } from "@/server/providers/registry";
 import type { AspectRatio, TaskKind } from "@/lib/types/generation";
 import type { QualityTier, ShotSpec } from "@/lib/director/schema";
+import { NARRATOR_KEY } from "@/lib/director/format";
 
 export interface ModelChoice {
   model: ModelDef;
@@ -111,7 +112,7 @@ export async function routeVideo(
   kinds.push("text-to-video");
   if (opts.hasKeyframe) kinds.push("frames-to-video");
 
-  const dialogue = spec.dialogue.length > 0 && prod.settings.audio.dialogue;
+  const dialogue = spec.dialogue.length > 0 && !spec.dialogue.some((d) => d.characterKey === NARRATOR_KEY) && prod.settings.audio.dialogue;
   const pinned: ModelChoice[] = [];
   for (const id of [opts.preferModelId ?? undefined, dialogue ? prod.settings.models.videoDialogue : undefined, prod.settings.models.video]) {
     if (!id || opts.exclude?.includes(id)) continue;

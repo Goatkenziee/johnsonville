@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Copy, ExternalLink, Pause, Pencil, Play, Share2, Square } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pause, Pencil, Play, Share2, Square } from "lucide-react";
 import { api, ApiError, qk } from "@/lib/api/client";
 import type { EpisodeDTO, ProductionStateDTO } from "@/lib/api/types";
 import { ChannelPlayer } from "@/components/player/channel-player";
@@ -25,6 +25,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn, formatCredits, formatDuration } from "@/lib/utils";
+import { CopyRow, embedSnippet, useCopy } from "@/components/player/share-bits";
 import { BiblePanel } from "./bible-panel";
 import { DirectorChat } from "./director-chat";
 import { ShotBoard } from "./shot-board";
@@ -324,24 +325,6 @@ function TitleEditor({ id, title, editable, onSaved }: { id: string; title: stri
   );
 }
 
-export function useCopy() {
-  const [copied, setCopied] = React.useState<string | null>(null);
-  const copy = React.useCallback(async (key: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(key);
-      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1600);
-    } catch {
-      toast.error("Could not copy. Select the text and copy it by hand.");
-    }
-  }, []);
-  return { copied, copy };
-}
-
-export function embedSnippet(origin: string, key: string, title: string): string {
-  return `<iframe src="${origin}/embed/${key}" title="${title.replace(/"/g, "&quot;")}" width="960" height="540" style="border:0;max-width:100%" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
-}
-
 function SharePopover({ state, onChanged }: { state: ProductionStateDTO; onChanged: () => void }) {
   const { production: p, isOwner } = state;
   const { copied, copy } = useCopy();
@@ -387,20 +370,6 @@ function SharePopover({ state, onChanged }: { state: ProductionStateDTO; onChang
         )}
       </PopoverContent>
     </Popover>
-  );
-}
-
-export function CopyRow({ label, value, copied, onCopy, multiline }: { label: string; value: string; copied: boolean; onCopy: () => void; multiline?: boolean }) {
-  return (
-    <div>
-      <div className="mb-1 text-xs text-muted">{label}</div>
-      <div className="flex items-start gap-1.5">
-        <code className={cn("block min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-[11.5px] text-muted", multiline ? "line-clamp-3 break-all" : "truncate")}>{value}</code>
-        <Button variant="secondary" size="icon-sm" onClick={onCopy} aria-label={`Copy ${label.toLowerCase()}`}>
-          {copied ? <Check className="text-success" /> : <Copy />}
-        </Button>
-      </div>
-    </div>
   );
 }
 

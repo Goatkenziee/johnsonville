@@ -349,6 +349,8 @@ export const createProductionSchema = z.object({
   budgetCredits: z.number().int().min(0).nullable().default(null),
   autoApprove: z.boolean().default(true),
   isPublic: z.boolean().default(false),
+  /** Follow a storytelling format: a formats.id the user can see, or `builtin:<slug>`. */
+  formatId: z.string().max(100).optional(),
   settings: productionSettingsSchema.default(productionSettingsSchema.parse({})),
 });
 export type CreateProductionInput = z.infer<typeof createProductionSchema>;
