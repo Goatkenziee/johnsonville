@@ -5,7 +5,7 @@ import { Clapperboard } from "lucide-react";
 import type { AssetDTO } from "@/lib/api/types";
 import { TRANSITIONS, type Clip, type Timeline, type Track } from "@/lib/timeline/schema";
 import { Input, Label, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider, Switch, Textarea, Button } from "@/components/ui";
-import { findClip, mapClip } from "./model";
+import { findClip, laneOf, mapClip } from "./model";
 
 type Patch = Record<string, unknown>;
 
@@ -173,7 +173,7 @@ function TrackList({ tracks, onToggle }: { tracks: Track[]; onToggle: (id: strin
       <ul className="divide-y divide-border rounded-md border border-border">
         {tracks.map((t) => (
           <li key={t.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
-            <span className="min-w-0 flex-1 truncate">{t.name}</span>
+            <span className="min-w-0 flex-1 truncate">{laneOf(t)}</span>
             <label className="flex items-center gap-1.5 text-xs text-muted">
               Locked <Switch checked={t.locked} onCheckedChange={() => onToggle(t.id, "locked")} aria-label={`Lock ${t.name}`} />
             </label>

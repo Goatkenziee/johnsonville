@@ -154,12 +154,7 @@ export function TrackView({ timeline, assets, clock, selectedId, pps, durationMs
         <div className="sticky left-0 z-40 flex-none border-r border-border bg-background" style={{ width: LABEL_W }} />
         <div
           className="relative h-full flex-1 cursor-text touch-none"
-          role="slider"
-          aria-label="Playhead"
-          aria-valuemin={0}
-          aria-valuemax={durationMs}
-          aria-valuenow={Math.round(clock.get())}
-          tabIndex={-1}
+          aria-hidden
           onPointerDown={(e) => {
             scrub.current = true;
             e.currentTarget.setPointerCapture(e.pointerId);
