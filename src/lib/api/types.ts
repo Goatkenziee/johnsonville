@@ -19,6 +19,7 @@ import type {
   StoryMemory,
 } from "@/lib/director/schema";
 import type { RenderSettings, Timeline } from "@/lib/timeline/schema";
+import type { FormatPlatform, FormatSourceMeta, FormatSpec } from "@/lib/director/format";
 
 export type { AssetDTO, GenerationDTO };
 
@@ -211,6 +212,8 @@ export interface ProductionSummaryDTO {
   publicSlug: string | null;
   streamStatus: "idle" | "live" | "ended";
   pendingApproval: "bible" | "storyboard" | "cut" | null;
+  /** Storytelling format the production follows (formats.id or `builtin:<slug>`). */
+  formatId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -360,3 +363,60 @@ export interface JobDTO {
 
 /** Handy alias for UI code that filters model pickers by task. */
 export type { TaskKind };
+
+// ---------------------------------------------------------------------------
+// Formats ("make videos like this") + readiness
+// ---------------------------------------------------------------------------
+
+export interface FormatDTO {
+  /** `fmt_…` for user formats, `builtin:<slug>` for the starter library. */
+  id: string;
+  name: string;
+  description: string | null;
+  sourceUrl: string | null;
+  sourcePlatform: FormatPlatform;
+  sourceAssetId: string | null;
+  sourceMeta: FormatSourceMeta;
+  /** Null while status is "analyzing" or "failed". */
+  spec: FormatSpec | null;
+  status: "analyzing" | "ready" | "failed";
+  error: string | null;
+  isPublic: boolean;
+  usesCount: number;
+  /** True for the built-in starter library (read-only). */
+  builtin: boolean;
+  isOwner: boolean;
+  thumbnailUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ReadinessStepKey = "story" | "images" | "video" | "dialogue" | "voices" | "music" | "sfx" | "lipsync" | "edit" | "render";
+
+export interface ReadinessStepDTO {
+  key: ReadinessStepKey;
+  label: string;
+  /** ready = a real model is configured; offline = only the offline mock can run it; missing = nothing can run it. */
+  status: "ready" | "offline" | "missing";
+  /** False when the chosen format / mode does not use this step (it is still reported). */
+  required: boolean;
+  /** The model that runs (ready) or the best model to unlock (offline / missing). */
+  model: { id: string; name: string; provider: string } | null;
+  why: string;
+  /** Where to fix it: /app/integrations#providers or #mcp. Null when nothing to fix. */
+  fixHref: string | null;
+  /** Env var names (platform keys) that would unlock the step; users can also add keys in Integrations. */
+  requiredKeys: string[];
+}
+
+export interface ReadinessDTO {
+  mode: "film" | "series" | "short";
+  minutes: number;
+  formatId: string | null;
+  steps: ReadinessStepDTO[];
+  /** Estimated cost / time of producing `minutes` of finished video with the chosen models. */
+  estimate: { credits: number; usdApprox: number; minutes: number };
+  /** The whole pipeline can always run on the offline mock provider (for previews / tests). */
+  offlinePossible: true;
+  summary: { ready: number; offline: number; missing: number };
+}

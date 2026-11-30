@@ -245,7 +245,7 @@ function merge<T extends object>(base: T, patch: DeepPartial<T>): T {
   return out as T;
 }
 
-const BASE_SPEC: FormatSpec = {
+export const DEFAULT_FORMAT_SPEC: FormatSpec = {
   name: "Starter format",
   loglinePattern: "A [protagonist] wants [goal] but [obstacle] stands in the way; they [choice] and [outcome].",
   genre: "drama",
@@ -310,7 +310,7 @@ export interface LibraryFormat {
 }
 
 function lib(slug: string, name: string, description: string, patch: DeepPartial<FormatSpec>): LibraryFormat {
-  return { slug, name, description, spec: normalizeFormatSpec(merge(BASE_SPEC, { ...patch, name })) };
+  return { slug, name, description, spec: normalizeFormatSpec(merge(DEFAULT_FORMAT_SPEC, { ...patch, name })) };
 }
 
 const curve = (...pts: Array<[number, number]>) => pts.map(([atPct, level]) => ({ atPct, level }));

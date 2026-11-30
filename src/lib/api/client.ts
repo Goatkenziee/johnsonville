@@ -12,6 +12,7 @@ import type {
   CredentialDTO,
   CreditTransactionDTO,
   EstimateDTO,
+  FormatDTO,
   GenerationDTO,
   JobDTO,
   McpConnectionDTO,
@@ -23,6 +24,7 @@ import type {
   ProductionStateDTO,
   ProductionSummaryDTO,
   ProjectDTO,
+  ReadinessDTO,
   RenderDTO,
   TimelineDTO,
 } from "./types";
@@ -30,6 +32,7 @@ import type { CreateGenerationInput, GenerationParams, TaskKind } from "@/lib/ty
 import type { CreateProductionInput, ProductionSettings } from "@/lib/director/schema";
 import type { RenderSettings, Timeline } from "@/lib/timeline/schema";
 import type { Preset } from "@/lib/presets";
+import type { CreateFormatInput, UpdateFormatInput } from "@/lib/director/format";
 
 export class ApiError extends Error {
   constructor(
@@ -179,6 +182,18 @@ export const api = {
     http.post<{ ok: true }>(`/shots/${shotId}/regenerate`, body),
   watch: (slugOrId: string) => http.get<ProductionStateDTO>(`/watch/${slugOrId}`),
 
+  // formats ("make videos like this") + readiness
+  formats: (cursor?: string) => http.get<Paginated<FormatDTO>>("/formats", { cursor }),
+  format: (id: string) => http.get<FormatDTO>(`/formats/${encodeURIComponent(id)}`),
+  createFormat: (body: CreateFormatInput) => http.post<FormatDTO>("/formats", body),
+  updateFormat: (id: string, body: UpdateFormatInput) => http.patch<FormatDTO>(`/formats/${encodeURIComponent(id)}`, body),
+  deleteFormat: (id: string) => http.del<{ ok: true }>(`/formats/${encodeURIComponent(id)}`),
+  /** Start a production that follows the format; `body` overrides any production input (prompt required). */
+  produceFormat: (id: string, body: Partial<CreateProductionInput> & { prompt: string }) =>
+    http.post<ProductionSummaryDTO>(`/formats/${encodeURIComponent(id)}/produce`, body),
+  readiness: (q?: { mode?: "film" | "series" | "short"; minutes?: number; formatId?: string; qualityTier?: "draft" | "standard" | "premium" }) =>
+    http.get<ReadinessDTO>("/readiness", q),
+
   // editor
   timelines: (productionId?: string) => http.get<TimelineDTO[]>("/timelines", { productionId }),
   timeline: (id: string) => http.get<TimelineDTO>(`/timelines/${id}`),
@@ -247,4 +262,7 @@ export const qk = {
   billing: ["billing"] as const,
   notifications: ["notifications"] as const,
   credits: ["credit-transactions"] as const,
+  formats: ["formats"] as const,
+  format: (id: string) => ["format", id] as const,
+  readiness: (q?: object) => ["readiness", q ?? {}] as const,
 };
