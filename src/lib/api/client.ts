@@ -93,6 +93,12 @@ export interface AppTemplateDTO {
   fields?: Array<{ key: string; label: string; type: "text" | "select"; options?: string[] }>;
 }
 
+/** Subset of OpenAPI 3.1 the docs page renders. */
+export interface OpenApiDoc {
+  info?: { title?: string; version?: string; description?: string };
+  paths?: Record<string, Record<string, { summary?: string; description?: string; tags?: string[] }>>;
+}
+
 export const api = {
   // account
   me: () => http.get<MeDTO>("/me"),
@@ -191,6 +197,8 @@ export const api = {
   mcpConnections: () => http.get<McpConnectionDTO[]>("/mcp/connections"),
   createMcpConnection: (body: { name: string; url: string; authType: "none" | "bearer" | "oauth"; bearerToken?: string }) =>
     http.post<McpConnectionDTO>("/mcp/connections", body),
+  updateMcpConnection: (id: string, body: { name?: string; useForGeneration?: boolean; bearerToken?: string }) =>
+    http.patch<McpConnectionDTO>(`/mcp/connections/${id}`, body),
   deleteMcpConnection: (id: string) => http.del<{ ok: true }>(`/mcp/connections/${id}`),
   syncMcpConnection: (id: string) => http.post<McpConnectionDTO>(`/mcp/connections/${id}/sync`),
   /** Full-page navigation target that starts the OAuth flow. */
@@ -198,6 +206,8 @@ export const api = {
   apiKeys: () => http.get<ApiKeyDTO[]>("/api-keys"),
   createApiKey: (name: string) => http.post<ApiKeyDTO & { key: string }>("/api-keys", { name }),
   revokeApiKey: (id: string) => http.del<{ ok: true }>(`/api-keys/${id}`),
+
+  openapi: () => http.get<OpenApiDoc>("/openapi"),
 
   // billing & notifications
   billing: () => http.get<BillingDTO>("/billing"),
