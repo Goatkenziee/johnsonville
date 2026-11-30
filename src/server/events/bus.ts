@@ -17,6 +17,7 @@ export type AppEventType =
   | "shot.updated"
   | "render.updated"
   | "timeline.updated"
+  | "format.updated"
   | "credits.updated"
   | "notification";
 

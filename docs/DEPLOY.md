@@ -11,6 +11,9 @@ which can also run the job worker inside it) or a **worker** (`pnpm worker`). It
 - Optional keys: `ANTHROPIC_API_KEY` (Director/QA/auto-edit), provider keys (`FAL_KEY`,
   `HIGGSFIELD_API_KEY` + `HIGGSFIELD_API_SECRET`, `ELEVENLABS_API_KEY`, …), Stripe. Without
   provider keys every model runs on the offline mock provider so the app is still fully usable.
+- `YOUTUBE_API_KEY` (optional, YouTube Data API v3): lets "make videos like this" read a YouTube
+  reference's title, description, tags and duration. Without it the format analyzer falls back to
+  YouTube's keyless oEmbed endpoint (title, channel, thumbnail).
 
 `/api/health` is the health check. `APP_URL` is detected from `RENDER_EXTERNAL_URL` /
 `RAILWAY_PUBLIC_DOMAIN` when not set; set it explicitly once you add a custom domain.
@@ -50,6 +53,7 @@ Blueprint) and predictable fixed pricing for a single instance.
    ADMIN_EMAILS=you@example.com
    ANTHROPIC_API_KEY=...        # optional, enables the AI Director's planning/QA/editing
    FAL_KEY=...                  # optional, real models (plus any other provider keys)
+   YOUTUBE_API_KEY=...          # optional, richer YouTube metadata for format analysis
    ```
    Check the bucket's **Credentials** tab for the exact variable names it exposes and reference
    those (the app also accepts `S3_BUCKET`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`,

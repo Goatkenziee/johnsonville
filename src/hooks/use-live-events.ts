@@ -81,6 +81,10 @@ export function useLiveInvalidation() {
         case "timeline.updated":
           if (e.id) qc.invalidateQueries({ queryKey: ["timeline", e.id] });
           break;
+        case "format.updated":
+          if (e.id) qc.invalidateQueries({ queryKey: ["format", e.id] });
+          qc.invalidateQueries({ queryKey: ["formats"] });
+          break;
         case "credits.updated":
           qc.invalidateQueries({ queryKey: ["me"] });
           qc.invalidateQueries({ queryKey: ["credit-transactions"] });

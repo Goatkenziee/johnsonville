@@ -63,6 +63,9 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   DIRECTOR_MODEL: z.string().default("claude-opus-5-5"),
 
+  // YouTube Data API v3 (format analysis: richer title / description / tags / duration; oEmbed is the fallback)
+  YOUTUBE_API_KEY: z.string().optional(),
+
   // Generation providers (platform-level keys; users can also bring their own in Settings)
   FAL_KEY: z.string().optional(),
   REPLICATE_API_TOKEN: z.string().optional(),
