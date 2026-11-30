@@ -14,6 +14,7 @@ export function boot(opts: { startWorker?: boolean } = {}): Promise<void> {
       await ensureMigrated();
       await import("@/server/providers");
       await import("@/server/jobs/handlers");
+      await (await import("@/server/jobs/handlers/maintenance")).ensureMaintenanceScheduled().catch((err) => console.error("[boot] maintenance scheduling failed", err));
       const wantWorker = opts.startWorker ?? env.WORKER_MODE === "embedded";
       if (wantWorker && !g.__everreelWorker) {
         const { startWorker } = await import("@/server/jobs/worker");
