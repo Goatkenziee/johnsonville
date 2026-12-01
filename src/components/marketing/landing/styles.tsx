@@ -27,11 +27,11 @@ function Card({ s, i }: { s: StyleCard; i: number }) {
         )}
         {s.vertical ? <span className="absolute right-2 top-2 rounded-[4px] bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">9:16</span> : null}
       </div>
-      <div className="mt-2.5 flex items-baseline justify-between gap-3">
+      <div className="mt-2.5 sm:flex sm:items-baseline sm:justify-between sm:gap-3">
         <h3 className="truncate text-[14.5px] font-semibold">{s.name}</h3>
-        <span className="flex-none text-[12px] text-subtle">{facts(s).join(", ")}</span>
+        <span className="block flex-none text-[12px] text-subtle">{facts(s).join(", ")}</span>
       </div>
-      {s.previewUrl ? <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">{s.description}</p> : null}
+      {s.previewUrl ? <p className="mt-0.5 line-clamp-1 hidden text-[13px] text-muted sm:block">{s.description}</p> : null}
     </li>
   );
 }
