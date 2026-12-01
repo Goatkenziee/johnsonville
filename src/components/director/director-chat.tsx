@@ -158,7 +158,7 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
         void addFiles(Array.from(e.dataTransfer.files));
       }}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border py-2.5 pl-4 pr-12 lg:pr-4">
         <h2 className="text-[14px] font-semibold text-fg">Director</h2>
         <span className="flex min-w-0 items-center gap-2 text-xs text-muted">
           <span className={cn("size-1.5 flex-none rounded-full", TONE_DOT[status.tone], status.tone === "run" && "animate-pulse motion-reduce:animate-none")} aria-hidden />

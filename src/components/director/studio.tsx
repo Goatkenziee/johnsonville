@@ -205,7 +205,7 @@ function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: Epis
       <div className="flex flex-wrap items-center gap-1.5">
         <StyleMenu state={state} onChanged={refresh} />
         <Tooltip content="Story bible and shot board">
-          <Button variant="outline" size="sm" onClick={() => setDetailsOpen(true)}>
+          <Button variant="outline" size="sm" aria-label="Story and shots" onClick={() => setDetailsOpen(true)}>
             <BookOpen /> <span className="hidden sm:inline">Story</span>
           </Button>
         </Tooltip>
@@ -213,7 +213,7 @@ function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: Epis
           <span>
             {timelineId ? (
               <Button variant="outline" size="sm" asChild>
-                <Link href={`/app/edit/${timelineId}`}>
+                <Link href={`/app/edit/${timelineId}`} aria-label="Open in editor">
                   <Scissors /> <span className="hidden sm:inline">Open in editor</span>
                 </Link>
               </Button>
@@ -228,20 +228,20 @@ function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: Epis
         {isOwner ? (
           <>
             {canResume ? (
-              <Button variant="primary" size="sm" onClick={() => resume.mutate()} loading={resume.isPending}>
-                <Play /> Resume
+              <Button variant="primary" size="sm" aria-label="Resume" onClick={() => resume.mutate()} loading={resume.isPending}>
+                <Play /> <span className="hidden sm:inline">Resume</span>
               </Button>
             ) : (
               <Tooltip content={!canPause ? (ended ? "This production has ended" : "Nothing is being made right now") : "Pause after the shot in progress"}>
                 <span>
-                  <Button variant="outline" size="sm" onClick={() => pause.mutate()} loading={pause.isPending} disabled={!canPause}>
-                    <Pause /> Pause
+                  <Button variant="outline" size="sm" aria-label="Pause" onClick={() => pause.mutate()} loading={pause.isPending} disabled={!canPause}>
+                    <Pause /> <span className="hidden sm:inline">Pause</span>
                   </Button>
                 </span>
               </Tooltip>
             )}
-            <Button variant="outline" size="sm" className="border-danger/60 text-danger hover:bg-danger/10" disabled={ended} onClick={() => setStopOpen(true)}>
-              <Square /> Stop
+            <Button variant="outline" size="sm" aria-label="Stop" className="border-danger/60 text-danger hover:bg-danger/10" disabled={ended} onClick={() => setStopOpen(true)}>
+              <Square /> <span className="hidden sm:inline">Stop</span>
             </Button>
           </>
         ) : null}
@@ -305,8 +305,8 @@ function StyleMenu({ state, onChanged }: { state: ProductionStateDTO; onChanged:
       <Tooltip content={isOwner ? "Style for the next episodes" : "Only the owner can change the style"}>
         <span>
           <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" disabled={!isOwner} loading={set.isPending}>
-              <Palette /> <span className="max-w-[12ch] truncate">{styleName(styles.data, current)?.split(" — ")[0] ?? p.style ?? "Style"}</span>
+            <Button variant="outline" size="sm" aria-label="Style" disabled={!isOwner} loading={set.isPending}>
+              <Palette /> <span className="hidden max-w-[12ch] truncate sm:inline">{styleName(styles.data, current)?.split(" — ")[0] ?? p.style ?? "Style"}</span>
             </Button>
           </PopoverTrigger>
         </span>
@@ -389,8 +389,8 @@ function SharePopover({ state, onChanged }: { state: ProductionStateDTO; onChang
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Share2 /> Share
+        <Button variant="outline" size="sm" aria-label="Share">
+          <Share2 /> <span className="hidden sm:inline">Share</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[340px] space-y-3">
