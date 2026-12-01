@@ -1,0 +1,164 @@
+/* Marketing site motion (landing + pricing). Everything here is transform / opacity only,
+   except the final headline's width axis. With reduced motion, every rule below is skipped
+   and the page renders in its end state. */
+
+/* ---------------------------------------------------------------- masked line rise */
+.mk-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders inside the mask */
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.mk-line > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-line > span {
+    animation: mk-rise 1100ms var(--ease-enter) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+  }
+  .mk-enter {
+    animation: mk-enter 900ms var(--ease-enter) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 450ms);
+  }
+}
+@keyframes mk-rise {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes mk-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- reveal on view (JS adds .is-in) */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .mk-reveal {
+    transition:
+      opacity 900ms var(--ease-enter),
+      transform 900ms var(--ease-enter);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+  .mk-reveal:not(.is-in) {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+}
+
+/* ---------------------------------------------------------------- hero wall */
+.mk-wall {
+  perspective: 1400px;
+}
+.mk-wall-inner {
+  transform: rotateX(16deg) scale(1.18);
+  transform-origin: 50% 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-float {
+    animation: mk-float var(--dur, 80s) linear infinite;
+  }
+  @supports (animation-timeline: scroll()) {
+    .mk-col {
+      animation: mk-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 110vh;
+    }
+    .mk-hero-out {
+      animation: mk-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 85vh;
+    }
+    .mk-wall-inner {
+      animation: mk-untilt linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 110vh;
+    }
+  }
+}
+@keyframes mk-float {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+@keyframes mk-drift {
+  to {
+    transform: translate3d(0, var(--drift, -200px), 0);
+  }
+}
+@keyframes mk-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -90px, 0) scale(0.96);
+  }
+}
+@keyframes mk-untilt {
+  to {
+    transform: rotateX(4deg) scale(1.05);
+  }
+}
+
+/* ---------------------------------------------------------------- final headline de-squeeze */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mk-squeeze {
+      animation: mk-wdth linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+  }
+}
+@keyframes mk-wdth {
+  from {
+    font-stretch: 62%;
+    opacity: 0.25;
+  }
+  to {
+    font-stretch: 125%;
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- misc */
+.mk-hairline-x {
+  background: linear-gradient(to right, transparent, var(--rule-strong) 20%, var(--rule-strong) 80%, transparent);
+  height: 1px;
+}
+.mk-noscrollbar {
+  scrollbar-width: none;
+}
+.mk-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+.mk-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.18em;
+  background: var(--daylight);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-caret {
+    animation: mk-blink 1.05s steps(1) infinite;
+  }
+}
+@keyframes mk-blink {
+  50% {
+    opacity: 0;
+  }
+}
