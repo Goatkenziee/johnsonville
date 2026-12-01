@@ -372,7 +372,7 @@ function Media({ a }: { a: AssetDTO }) {
   if (a.kind === "audio") return <audio src={a.url} controls className="w-full" />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={a.url} alt={a.title ?? "Generated image"} loading="lazy" className="max-h-56 w-full rounded-[6px] bg-black object-contain" />
+    <img src={a.url} alt={a.title ?? "Generated image"} className="max-h-56 w-full rounded-[6px] bg-black object-contain" />
   );
 }
 
