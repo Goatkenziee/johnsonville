@@ -14,7 +14,7 @@ function facts(s: StyleCard): string[] {
 function Card({ s, i }: { s: StyleCard; i: number }) {
   return (
     <li className="mk-reveal group" style={{ ["--i" as string]: i % 4 }}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-[6px] bg-surface">
+      <div className="relative aspect-video overflow-hidden rounded-[6px] bg-surface">
         {s.previewUrl && s.previewKind === "video" ? (
           <InViewVideo src={s.previewUrl} className="transition-transform duration-700 ease-[var(--ease-enter)] group-hover:scale-[1.04]" />
         ) : s.previewUrl ? (
@@ -52,7 +52,7 @@ export default function Styles({ styles }: { styles: StyleCard[] }) {
             </p>
           </div>
         </div>
-        <ul className="mt-12 grid grid-cols-2 gap-x-1 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="mt-12 grid grid-cols-2 gap-x-1 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {styles.map((s, i) => (
             <Card key={s.id} s={s} i={i} />
           ))}
