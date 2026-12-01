@@ -99,6 +99,7 @@ keeps names/signatures; other WPs import them freely):
 | **UI-D tools + account** | `src/components/{tools,account,admin,docs,integrations}/**`, `src/app/app/{characters,voices,enhance,storyboards,templates,settings,billing,developers,notifications,integrations}/**`, `src/app/admin/**`, `src/app/docs/**` |
 | **WP7 formats + readiness** | `src/lib/director/format.ts`, `src/server/formats/**`, `src/server/jobs/handlers/formats.ts`, schema additions (formats table, productions.formatId), director prompt integration of FormatSpec, API: `src/app/api/v1/{formats,readiness}/**` |
 | **UI-E formats + dashboard** | `src/app/app/page.tsx` (dashboard), `src/components/{dashboard,formats}/**`, `src/app/app/formats/**`, `src/components/director/readiness-panel.tsx` |
+| **UI-G marketing site** | `src/app/(marketing)/**` (landing, pricing), `src/components/marketing/**` (takes over from UI-A) |
 
 Already built and shared by all UI packages (extend carefully, keep APIs): `src/components/ui/*`
 (primitives), `src/components/providers`, `src/components/media/print-frame.tsx` (the signature
