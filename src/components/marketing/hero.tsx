@@ -218,7 +218,7 @@ function MediaWall({ media }: { media: ShowcaseMedia[] }) {
   }, [media]);
 
   return (
-    <div aria-hidden className="mk-wall pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden className="mk-wall pointer-events-none absolute inset-0 overflow-hidden opacity-[0.62]">
       <div className="mk-wall-inner absolute -inset-x-[6%] -top-[12%] flex h-[150%] gap-1 px-1">
         {columns.map((col, c) => (
           <div
@@ -247,12 +247,12 @@ export function Hero({ media, signedIn }: { media: ShowcaseMedia[]; signedIn: bo
     <section aria-labelledby="hero-title" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
       <MediaWall media={media} />
       {/* Legibility: a dark vignette over the wall (functional, not decoration). */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_52%,rgb(0_0_0/0.82)_0%,rgb(0_0_0/0.6)_45%,rgb(0_0_0/0.25)_100%)]" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/80 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_50%_50%,rgb(0_0_0/0.9)_0%,rgb(0_0_0/0.72)_50%,rgb(0_0_0/0.35)_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-black/90 to-transparent" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black to-transparent" />
 
-      <div className="mk-hero-out relative z-10 mx-auto flex w-full max-w-[1100px] flex-1 flex-col items-center justify-center px-4 pb-24 pt-28 text-center md:px-8">
-        <h1 id="hero-title" className="t-scope text-[clamp(46px,7.6vw,118px)]">
+      <div className="mk-hero-out relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col items-center justify-center px-4 pb-24 pt-28 text-center md:px-8">
+        <h1 id="hero-title" className="t-scope text-[clamp(44px,7.2vw,112px)]">
           <span className="mk-line" style={{ ["--i" as string]: 0 }}>
             <span>The film studio</span>
           </span>

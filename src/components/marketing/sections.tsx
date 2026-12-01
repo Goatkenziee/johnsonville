@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { PLANS, formatPrice } from "@/lib/plans";
+import { PLANS } from "@/lib/plans";
 import { cn, formatCredits } from "@/lib/utils";
 import { PromptField } from "./hero";
 
@@ -44,7 +44,7 @@ export function PricingTeaser() {
                 {p.highlighted ? <span className="rounded-full bg-grade/15 px-2 py-0.5 text-[11px] font-semibold text-grade">Most popular</span> : null}
               </p>
               <p className="mt-4">
-                <span className="t-title text-[40px]">{formatPrice(p.priceMonthlyUsd)}</span>
+                <span className="t-title text-[40px]">${p.priceMonthlyUsd}</span>
                 {p.priceMonthlyUsd ? <span className="text-sm text-muted"> a month</span> : null}
               </p>
               <p className="mt-1 text-[13.5px] text-muted">
