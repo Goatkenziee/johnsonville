@@ -136,6 +136,7 @@ function Assembling({ state, episode, onWatchAired }: { state: ProductionStateDT
         <span className="rounded-[3px] bg-black/70 px-2 py-1 text-xs font-medium text-fg">
           Episode {episode.index + 1}
           {focus ? ` · Shot ${focus.index + 1} of ${shots.length}` : ""}
+          {focus && focus.status !== "ready" ? <span className="text-muted"> · {shotStatusText(focus)}</span> : null}
         </span>
         <span className="rounded-[3px] bg-black/70 px-2 py-1 text-xs text-accent">{episode.stage}</span>
       </div>
@@ -209,11 +210,14 @@ function Assembling({ state, episode, onWatchAired }: { state: ProductionStateDT
   );
 }
 
+function shotStatusText(s: ShotDTO): string {
+  const st = SHOT_STATUS[s.status];
+  return s.status === "failed" ? "Failed" : s.status === "pending" || s.status === "skipped" ? "Queued" : `${st.label} ${Math.round(st.progress * 100)}%`;
+}
+
 function FocusShot({ shot, aspect }: { shot: ShotDTO; aspect: string }) {
   const st = SHOT_STATUS[shot.status];
   const th = shotThumb(shot);
-  const label =
-    shot.status === "ready" ? null : shot.status === "failed" ? "Failed" : shot.status === "pending" ? "Queued" : `${st.label} ${Math.round(st.progress * 100)}%`;
   return (
     <PrintFrame
       state={st.state}
@@ -224,7 +228,6 @@ function FocusShot({ shot, aspect }: { shot: ShotDTO; aspect: string }) {
       aspect={aspect}
       className="size-full"
       style={{ aspectRatio: "auto" }}
-      label={label}
       badge={shot.durationMs ? formatDuration(shot.durationMs) : undefined}
       ngMessage={
         <div className="absolute inset-x-3 bottom-12 z-[6] text-xs font-semibold">

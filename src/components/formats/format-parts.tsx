@@ -83,7 +83,8 @@ export function BeatStrip({
 /** Format card: real media when we have it, otherwise a typographic card. */
 export function FormatCard({ f, media }: { f: FormatDTO; media?: string | null }) {
   const spec = f.spec;
-  const image = media ?? f.thumbnailUrl ?? f.sourceMeta.thumbnailUrl ?? null;
+  const [broken, setBroken] = React.useState(false);
+  const image = broken ? null : (media ?? f.thumbnailUrl ?? f.sourceMeta.thumbnailUrl ?? null);
   const analyzing = f.status === "analyzing";
   const failed = f.status === "failed";
   return (
@@ -94,7 +95,7 @@ export function FormatCard({ f, media }: { f: FormatDTO; media?: string | null }
       <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-background">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+          <img src={image} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
         ) : (
           <div className="absolute inset-0 flex flex-col justify-between p-3.5">
             <p className="line-clamp-2 text-[11.5px] leading-snug text-subtle">{spec?.loglinePattern ?? f.description ?? "Learning this format"}</p>
