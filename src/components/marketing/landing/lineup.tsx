@@ -13,6 +13,18 @@ import type { LineupModel } from "../types";
  * while the page scrolls down. On phones (and with reduced motion) it is a native swipe strip.
  */
 
+/** Audio models have no picture: show their sound as a level meter instead of an empty frame. */
+function AudioFrame({ seed }: { seed: number }) {
+  return (
+    <div className="flex h-full items-center gap-[3px] px-6 text-fg/55" aria-hidden>
+      {Array.from({ length: 56 }, (_, i) => {
+        const h = 0.12 + 0.8 * Math.abs(Math.sin((i + seed) * 0.37) * Math.cos((i + seed) * 0.11));
+        return <span key={i} className="w-full rounded-[1px] bg-current" style={{ height: `${Math.round(h * 100)}%` }} />;
+      })}
+    </div>
+  );
+}
+
 function ModelCard({ m }: { m: LineupModel }) {
   const Icon = m.modality === "audio" ? AudioLines : m.modality === "image" ? ImageIcon : Film;
   return (
@@ -26,12 +38,16 @@ function ModelCard({ m }: { m: LineupModel }) {
             <img src={m.media.poster} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
           ) : null
         ) : (
-          <div className="grid h-full place-items-center">
-            <span className="flex flex-col items-center gap-2 text-[12.5px] text-subtle">
-              <Icon className="size-5" strokeWidth={1.5} aria-hidden />
-              {m.modality === "audio" ? "Voice and music" : "No public example yet"}
-            </span>
-          </div>
+          m.modality === "audio" ? (
+            <AudioFrame seed={m.id.length} />
+          ) : (
+            <div className="grid h-full place-items-center">
+              <span className="flex flex-col items-center gap-2 text-[12.5px] text-subtle">
+                <Icon className="size-5" strokeWidth={1.5} aria-hidden />
+                No public example yet
+              </span>
+            </div>
+          )
         )}
         {m.badge ? <span className="absolute left-3 top-3 rounded-[4px] bg-black/75 px-2 py-0.5 text-[11.5px] font-semibold">{m.badge}</span> : null}
       </div>
@@ -41,8 +57,8 @@ function ModelCard({ m }: { m: LineupModel }) {
         <p className="mt-2 line-clamp-3 text-[14px] leading-relaxed text-muted">{m.bestAt}.</p>
         <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-border pt-4 text-[12px]">
           <div>
-            <dt className="text-subtle">Max length</dt>
-            <dd className="t-data mt-0.5 text-[14px] text-fg">{m.maxLength ?? (m.modality === "image" ? "Still" : "Any")}</dd>
+            <dt className="text-subtle">{m.maxLength ? "Max length" : "Output"}</dt>
+            <dd className="t-data mt-0.5 text-[14px] text-fg">{m.maxLength ?? (m.modality === "image" ? "Image" : m.modality === "audio" ? "Speech" : "Video")}</dd>
           </div>
           <div>
             <dt className="text-subtle">Native audio</dt>

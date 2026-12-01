@@ -67,16 +67,14 @@ export function MarketingFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto max-w-[1440px] px-4 md:px-8">
-        <p aria-hidden className="t-scope select-none whitespace-nowrap text-[clamp(64px,18.5vw,280px)] leading-[0.8] text-fg/[0.07]">
-          {BRAND.name}
-        </p>
-      </div>
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-5 text-xs text-subtle md:px-8">
         <span>
           &copy; {new Date().getFullYear()} {BRAND.name}
         </span>
         <span>Takes that fail our check are never billed.</span>
+      </div>
+      <div aria-hidden className="mx-auto max-w-[1440px] overflow-hidden px-4 md:px-8">
+        <p className="t-scope -mb-[0.2em] select-none whitespace-nowrap pt-6 text-[clamp(64px,18.5vw,280px)] leading-[0.9] text-fg/[0.06]">{BRAND.name}</p>
       </div>
     </footer>
   );

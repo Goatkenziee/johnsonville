@@ -150,7 +150,7 @@ function geometry(W: number, H: number) {
       })
     : Array.from({ length: 3 }, (_, i) => {
         const cw = (W - 2 * pad - 2 * cardGap) / 3;
-        return { x: pad + i * (cw + cardGap), y: cardsTop, w: cw, h: Math.min(H - cardsTop - pad, cw * 1.18) };
+        return { x: pad + i * (cw + cardGap), y: cardsTop, w: cw, h: Math.min(H - cardsTop - pad, cw * 0.92) };
       });
 
   return { narrow, pad, fw, fh, grid, clips, labelW, trackTop, tracksH, rowGap, picH, smallH, x0, spanW, monitor, full, cards };
@@ -271,7 +271,7 @@ function StageCanvas({ media, d, className }: { media: ShowcaseMedia[]; d: Discr
               top: H * 0.44,
               width: Math.min(W - 2 * g.pad, 640),
               opacity: `calc(1 - var(--tl))`,
-              transform: `translate3d(-50%, calc(-50% + var(--pOut) * ${-(H * 0.44 - g.pad - 24)}px), 0) scale(calc(1 - var(--pOut) * 0.16))`,
+              transform: `translate3d(-50%, calc(-50% + var(--pOut) * ${-(H * 0.44 - g.pad - (g.narrow ? 44 : 52))}px), 0) scale(calc(1 - var(--pOut) * 0.16))`,
               transformOrigin: "50% 0%",
             }}
           >
