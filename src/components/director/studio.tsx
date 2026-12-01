@@ -2,10 +2,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Pause, Pencil, Play, Share2, Square } from "lucide-react";
+import { ArrowLeft, BookOpen, ExternalLink, MessageSquare, Palette, Pause, Pencil, Play, Scissors, Share2, Square } from "lucide-react";
 import { api, ApiError, qk } from "@/lib/api/client";
 import type { EpisodeDTO, ProductionStateDTO } from "@/lib/api/types";
-import { ChannelPlayer } from "@/components/player/channel-player";
 import {
   Button,
   Dialog,
@@ -18,22 +17,29 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Segmented,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
   Skeleton,
   Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Tooltip,
   toast,
 } from "@/components/ui";
-import { cn, formatCredits, formatDuration } from "@/lib/utils";
+import { cn, formatCredits } from "@/lib/utils";
 import { CopyRow, embedSnippet, useCopy, useOrigin } from "@/components/player/share-bits";
+import { StylePicker, styleName, useStyles } from "@/components/styles/style-picker";
 import { BiblePanel } from "./bible-panel";
 import { DirectorChat } from "./director-chat";
+import { EpisodeBars } from "./episode-bars";
 import { ShotBoard } from "./shot-board";
-import { TimelineStrip } from "./timeline-strip";
+import { Stage } from "./stage";
 import { ErrorBlock } from "./productions-list";
-import { APPROVAL_LABEL, EPISODE_STATUS_LABEL, RUNNING, STATUS_LABEL, TONE_DOT, TONE_TEXT, cssAspect, onAirEpisode, reelState, type ReelState } from "./labels";
-
-type Panel = "watch" | "shots" | "story" | "director";
+import { APPROVAL_LABEL, MODE_LABEL, RUNNING, STATUS_LABEL, TONE_DOT, TONE_TEXT } from "./labels";
 
 export function Studio({ id }: { id: string }) {
   const q = useQuery({
@@ -42,7 +48,7 @@ export function Studio({ id }: { id: string }) {
     // Live events invalidate this query; the interval is a safety net while work is running.
     refetchInterval: (query) => {
       const s = query.state.data;
-      return s && (RUNNING.has(s.production.status) || s.stream.live) ? 8000 : false;
+      return s && (RUNNING.has(s.production.status) || s.stream.live) ? 6000 : false;
     },
     retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2,
   });
@@ -76,9 +82,11 @@ function StudioSkeleton() {
         <Skeleton className="h-6 w-56" />
         <Skeleton className="ml-auto h-8 w-40" />
       </div>
-      <div className="grid flex-1 gap-px lg:grid-cols-[300px_1fr_340px]">
-        <Skeleton className="hidden rounded-none lg:block" />
-        <div className="min-w-0 p-4"><Skeleton className="aspect-video w-full rounded-[6px]" /></div>
+      <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-3 p-4">
+          <Skeleton className="aspect-video w-full rounded-[6px]" />
+          <Skeleton className="h-10 w-full" />
+        </div>
         <Skeleton className="hidden rounded-none lg:block" />
       </div>
     </div>
@@ -87,97 +95,66 @@ function StudioSkeleton() {
 
 function StudioView({ state }: { state: ProductionStateDTO }) {
   const { production: p, episodes, isOwner } = state;
-  const [panel, setPanel] = React.useState<Panel>("watch");
-  const [selectedEp, setSelectedEp] = React.useState<string | null>(null);
-  const [replayEp, setReplayEp] = React.useState<string | null>(null);
-  const [selectedShot, setSelectedShot] = React.useState<string | null>(null);
+  const [pickedEp, setPickedEp] = React.useState<string | null>(null);
+  const [chatOpen, setChatOpen] = React.useState(false);
 
-  const onAir = onAirEpisode(episodes);
-  // Default to the episode being made, else the latest one.
-  const working = [...episodes].reverse().find((e) => e.status !== "published" && e.status !== "failed");
-  const currentEp = episodes.find((e) => e.id === selectedEp) ?? working ?? episodes[episodes.length - 1] ?? null;
-  const replay = episodes.find((e) => e.id === replayEp) ?? null;
-  const shownEp = replay ?? onAir;
-  const fallback = shownEp?.render?.url ?? null;
-  const live = !replay && state.stream.live;
+  const sorted = React.useMemo(() => [...episodes].sort((a, b) => a.index - b.index), [episodes]);
+  const building = [...sorted].reverse().find((e) => e.status !== "published" && e.status !== "failed" && e.status !== "planned");
+  const latest = sorted[sorted.length - 1] ?? null;
+  const lastAired = [...sorted].reverse().find((e) => e.status === "published") ?? null;
+  // Follow the episode being made until the viewer picks one.
+  const auto = building ?? latest;
+  const shown = sorted.find((e) => e.id === pickedEp) ?? auto;
+  const lastMsg = [...state.messages].reverse().find((m) => m.role === "director" && m.kind !== "status");
 
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:overflow-hidden">
-      <StudioHeader state={state} />
+      <StudioHeader state={state} shown={shown} />
 
-      <div className="border-b border-border px-3 py-2 lg:hidden">
-        <Segmented<Panel>
-          aria-label="Studio panels"
-          value={panel}
-          onValueChange={setPanel}
-          className="w-full"
-          options={[
-            { value: "watch", label: "Watch" },
-            { value: "shots", label: "Shots" },
-            { value: "story", label: "Story" },
-            { value: "director", label: "Director" },
-          ]}
-        />
-      </div>
-
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
-        <aside className={cn("min-h-0 overflow-y-auto border-border lg:block lg:border-r", panel === "story" ? "block" : "hidden")} aria-label="Story bible">
-          <BiblePanel state={state} />
-        </aside>
-
-        <div className={cn("min-h-0 min-w-0 flex-col overflow-y-auto lg:flex", panel === "watch" || panel === "shots" ? "flex" : "hidden")}>
-          <div className={cn(panel === "shots" ? "hidden lg:block" : "block")}>
-            <ChannelPlayer
-              playlistUrl={replay ? null : state.stream.playlistUrl}
-              live={live}
-              fallbackSrc={fallback}
-              poster={shownEp?.poster?.url ?? p.cover?.posterUrl ?? p.cover?.thumbnailUrl ?? null}
-              aspect={cssAspect(p.aspectRatio)}
-              maxHeight="56vh"
-              label={replay ? `Episode ${replay.index + 1}${replay.title ? `: ${replay.title}` : ""}` : p.title}
-              empty={
-                p.status === "planning" || p.status === "casting" || p.status === "draft"
-                  ? "The Director is still preparing the story. The first episode airs here when it is ready."
-                  : "The first episode airs here when it is ready."
-              }
-              topRight={
-                replay ? (
-                  <button type="button" onClick={() => setReplayEp(null)} className="rounded-[4px] border border-border-strong px-2 py-0.5 text-[11.5px] font-semibold text-fg hover:bg-black/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    Back to channel
-                  </button>
-                ) : null
-              }
-            />
-            <EpisodeRail episodes={episodes} onAirId={state.stream.live ? (onAir?.id ?? null) : null} selectedId={currentEp?.id ?? null} onSelect={(e) => {
-              setSelectedEp(e.id);
-              if (e.status === "published" && e.render) {
-                setReplayEp(e.id === onAir?.id && state.stream.live ? null : e.id);
-              }
-            }} />
-          </div>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <section className="flex min-h-0 min-w-0 flex-col" aria-label="Stage">
           {p.pendingApproval && isOwner ? <ApprovalBanner state={state} /> : null}
-          <ShotBoard state={state} episode={currentEp} selectedShotId={selectedShot} onSelect={setSelectedShot} />
-        </div>
+          <Stage state={state} episode={shown} onWatchAired={building && shown?.id === building.id && lastAired ? () => setPickedEp(lastAired.id) : null} />
+          <EpisodeBars state={state} selectedId={shown?.id ?? null} onSelect={(e: EpisodeDTO) => setPickedEp(e.id)} />
+        </section>
 
-        <aside className={cn("min-h-0 border-border lg:block lg:border-l", panel === "director" ? "block h-[70dvh]" : "hidden", "lg:h-auto")} aria-label="Director chat">
+        <aside className="hidden min-h-0 border-l border-border lg:block" aria-label="Director chat">
           <DirectorChat state={state} />
         </aside>
       </div>
 
-      <div className={cn("flex-none", panel === "shots" || panel === "watch" ? "block" : "hidden", "lg:block")}>
-        <TimelineStrip episode={currentEp} />
+      <div className="sticky bottom-0 z-20 border-t border-border bg-background p-2 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          className="flex w-full items-center gap-3 rounded-[8px] border border-border bg-surface px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <MessageSquare className="size-4 flex-none text-muted" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-medium text-fg">Talk to the Director</span>
+            <span className="block truncate text-xs text-muted">{lastMsg?.content ?? "Change the music, scenes, style or model"}</span>
+          </span>
+        </button>
       </div>
+      <Sheet open={chatOpen} onOpenChange={setChatOpen}>
+        <SheetContent side="bottom" className="h-[88dvh] max-h-[88dvh] gap-0 p-0">
+          <SheetTitle className="sr-only">Director chat</SheetTitle>
+          <SheetDescription className="sr-only">Talk to the Director to change the production.</SheetDescription>
+          <DirectorChat state={state} className="rounded-t-2xl" />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------------------- header
 
-function StudioHeader({ state }: { state: ProductionStateDTO }) {
+function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: EpisodeDTO | null }) {
   const { production: p, isOwner } = state;
   const qc = useQueryClient();
   const status = STATUS_LABEL[p.status];
   const [stopOpen, setStopOpen] = React.useState(false);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
   const refresh = () => void qc.invalidateQueries({ queryKey: qk.production(p.id) });
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "That did not work. Try again.");
 
@@ -188,43 +165,65 @@ function StudioHeader({ state }: { state: ProductionStateDTO }) {
   const budget = p.budgetCredits;
   const pct = budget ? Math.min(1, p.spentCredits / budget) : null;
   const canPause = RUNNING.has(p.status);
-  const canResume = p.status === "paused" || p.status === "awaiting_approval" ? p.status === "paused" : false;
+  const canResume = p.status === "paused";
   const ended = p.status === "stopped" || p.status === "completed" || p.status === "failed";
+  const timelineId = shown?.timelineId ?? null;
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-3 py-2.5 md:px-4">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2 md:px-4">
       <Button variant="ghost" size="icon-sm" asChild aria-label="All productions">
         <Link href="/app/director">
           <ArrowLeft />
         </Link>
       </Button>
-      <div className="min-w-0 flex-1 basis-56">
+      <div className="min-w-0 flex-1 basis-48">
         <TitleEditor id={p.id} title={p.title} editable={isOwner} onSaved={refresh} />
         <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted">
           <span className={cn("size-1.5 flex-none rounded-full", TONE_DOT[status.tone], status.tone === "run" && "animate-pulse motion-reduce:animate-none")} aria-hidden />
           <span className={cn("flex-none font-medium", TONE_TEXT[status.tone])}>{status.label}</span>
           <span className="truncate">
-            {p.mode === "one_shot" ? "One film" : p.mode === "series" ? "Series" : "Endless channel"}
+            {MODE_LABEL[p.mode]}
             {p.mode !== "one_shot" ? `, ${p.publishedEpisodes} aired` : ""}
             {p.statusMessage ? `. ${p.statusMessage}` : ""}
           </span>
         </div>
       </div>
 
-      <div className="hidden min-w-[190px] text-xs text-muted md:block" title={pct !== null ? `${Math.round(pct * 100)}% of the budget cap used` : "No budget cap"}>
-        <div className="flex justify-between">
-          <span>Credits used</span>
+      <div className="hidden min-w-[150px] text-xs text-muted xl:block" title={pct !== null ? `${Math.round(pct * 100)}% of the budget cap used` : "No budget cap"}>
+        <div className="flex justify-between gap-3">
+          <span>Credits</span>
           <span className="t-data text-fg">
             {formatCredits(p.spentCredits)}
-            {budget ? <span className="text-muted"> of {formatCredits(budget)}</span> : <span className="text-muted"> (no cap)</span>}
+            <span className="text-muted">{budget ? ` / ${formatCredits(budget)}` : " (no cap)"}</span>
           </span>
         </div>
-        <div className="mt-1 h-[3px] bg-fg/10">
+        <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-fg/10">
           <div className={cn("h-full", pct !== null && pct >= 0.9 ? "bg-danger" : "bg-fg/70")} style={{ width: `${(pct ?? 0) * 100}%` }} />
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StyleMenu state={state} onChanged={refresh} />
+        <Tooltip content="Story bible and shot board">
+          <Button variant="outline" size="sm" onClick={() => setDetailsOpen(true)}>
+            <BookOpen /> <span className="hidden sm:inline">Story</span>
+          </Button>
+        </Tooltip>
+        <Tooltip content={timelineId ? "Edit this episode's timeline" : "The timeline exists once the episode is edited"}>
+          <span>
+            {timelineId ? (
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/app/edit/${timelineId}`}>
+                  <Scissors /> <span className="hidden sm:inline">Open in editor</span>
+                </Link>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" disabled>
+                <Scissors /> <span className="hidden sm:inline">Open in editor</span>
+              </Button>
+            )}
+          </span>
+        </Tooltip>
         <SharePopover state={state} onChanged={refresh} />
         {isOwner ? (
           <>
@@ -233,11 +232,10 @@ function StudioHeader({ state }: { state: ProductionStateDTO }) {
                 <Play /> Resume
               </Button>
             ) : (
-              <Tooltip content={!canPause ? (ended ? "This production has ended" : "Nothing is being shot right now") : null}>
+              <Tooltip content={!canPause ? (ended ? "This production has ended" : "Nothing is being made right now") : "Pause after the shot in progress"}>
                 <span>
                   <Button variant="outline" size="sm" onClick={() => pause.mutate()} loading={pause.isPending} disabled={!canPause}>
-                    <Pause /> <span className="hidden sm:inline">Pause after this shot</span>
-                    <span className="sm:hidden">Pause</span>
+                    <Pause /> Pause
                   </Button>
                 </span>
               </Tooltip>
@@ -254,7 +252,7 @@ function StudioHeader({ state }: { state: ProductionStateDTO }) {
           <DialogHeader>
             <DialogTitle>Stop this production?</DialogTitle>
             <DialogDescription>
-              The Director stops after the take in progress. Shots already printed and episodes already aired stay. You cannot restart a stopped production, but you can start a new one from the same idea.
+              The Director stops after the shot in progress. Shots already made and episodes already aired stay. A stopped production cannot restart, but you can start a new one from the same idea.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -267,7 +265,57 @@ function StudioHeader({ state }: { state: ProductionStateDTO }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Sheet open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <SheetContent side="left" className="w-[min(96vw,560px)] gap-0 p-0">
+          <SheetTitle className="sr-only">Story and shots</SheetTitle>
+          <SheetDescription className="sr-only">The story bible, cast and the shot board for the selected episode.</SheetDescription>
+          <Tabs defaultValue="story" className="flex min-h-0 flex-1 flex-col">
+            <TabsList className="mx-4 mt-4 self-start">
+              <TabsTrigger value="story">Story</TabsTrigger>
+              <TabsTrigger value="shots">Shots</TabsTrigger>
+            </TabsList>
+            <TabsContent value="story" className="min-h-0 flex-1 overflow-y-auto">
+              <BiblePanel state={state} />
+            </TabsContent>
+            <TabsContent value="shots" className="min-h-0 flex-1 overflow-y-auto">
+              <ShotBoard state={state} episode={shown} selectedShotId={null} onSelect={() => {}} />
+            </TabsContent>
+          </Tabs>
+        </SheetContent>
+      </Sheet>
     </header>
+  );
+}
+
+function StyleMenu({ state, onChanged }: { state: ProductionStateDTO; onChanged: () => void }) {
+  const { production: p, isOwner } = state;
+  const styles = useStyles();
+  const current = p.settings.styleId ?? null;
+  const set = useMutation({
+    mutationFn: (styleId: string) => api.updateProduction(p.id, { settings: { styleId } }),
+    onSuccess: () => {
+      toast.success("Style changed. It applies from the next episode.");
+      onChanged();
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not change the style."),
+  });
+  return (
+    <Popover>
+      <Tooltip content={isOwner ? "Style for the next episodes" : "Only the owner can change the style"}>
+        <span>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" disabled={!isOwner} loading={set.isPending}>
+              <Palette /> <span className="max-w-[12ch] truncate">{styleName(styles.data, current)?.split(" — ")[0] ?? p.style ?? "Style"}</span>
+            </Button>
+          </PopoverTrigger>
+        </span>
+      </Tooltip>
+      <PopoverContent align="end" className="max-h-[70dvh] w-[min(94vw,560px)] overflow-y-auto p-3">
+        <p className="mb-2 text-xs text-muted">Pick a look for new episodes. Shots already made keep theirs.</p>
+        <StylePicker compact value={current} onChange={(id) => id && id !== current && set.mutate(id)} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -368,46 +416,6 @@ function SharePopover({ state, onChanged }: { state: ProductionStateDTO; onChang
         )}
       </PopoverContent>
     </Popover>
-  );
-}
-
-// ---------------------------------------------------------------------------------------- episodes
-
-const REEL_TEXT: Record<ReelState, string> = { aired: "Aired", on_air: "On air", shooting: "Shooting", writing: "Writing", failed: "Failed" };
-
-function EpisodeRail({ episodes, onAirId, selectedId, onSelect }: { episodes: EpisodeDTO[]; onAirId: string | null; selectedId: string | null; onSelect: (e: EpisodeDTO) => void }) {
-  if (!episodes.length) return null;
-  // Show the most recent handful; older ones scroll.
-  return (
-    <div className="flex overflow-x-auto border-b border-border" role="listbox" aria-label="Episodes">
-      {episodes.map((e) => {
-        const st = reelState(e, onAirId);
-        const sel = e.id === selectedId;
-        return (
-          <button
-            key={e.id}
-            role="option"
-            aria-selected={sel}
-            type="button"
-            onClick={() => onSelect(e)}
-            className={cn(
-              "flex min-w-[180px] flex-1 flex-col gap-0.5 border-r border-border px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              sel ? "bg-surface shadow-[inset_0_-2px_0_var(--color-grade)]" : "hover:bg-surface/60",
-            )}
-          >
-            <span className="truncate text-[13px] font-medium text-fg">
-              Ep {e.index + 1}
-              {e.title ? `: ${e.title}` : ""}
-            </span>
-            <span className={cn("flex items-center gap-1.5 text-xs", st === "on_air" ? "text-tally" : st === "shooting" ? "text-accent" : st === "failed" ? "text-danger" : "text-muted")}>
-              {st === "on_air" ? <span className="tally-dot is-live size-1.5" aria-hidden /> : null}
-              {REEL_TEXT[st]}
-              {st === "shooting" ? `, ${EPISODE_STATUS_LABEL[e.status].toLowerCase()}` : e.durationMs ? `, ${formatDuration(e.durationMs)}` : ""}
-            </span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

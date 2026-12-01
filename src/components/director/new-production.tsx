@@ -13,6 +13,7 @@ import {
   FieldHint,
   Label,
   Segmented,
+  Slider,
   Select,
   SelectContent,
   SelectItem,
@@ -26,6 +27,7 @@ import {
 import { cn, formatCredits } from "@/lib/utils";
 import { FORMAT_LABEL, MODE_LABEL } from "./labels";
 import { ReadinessPanel } from "./readiness-panel";
+import { StylePicker, useStyles } from "@/components/styles/style-picker";
 
 const ASPECTS = ["16:9", "9:16", "1:1", "21:9", "4:5"] as const;
 const LANGS: Array<[string, string]> = [
@@ -40,14 +42,8 @@ const LANGS: Array<[string, string]> = [
   ["hi-IN", "Hindi"],
   ["zh-CN", "Chinese"],
 ];
-const LENGTHS: Array<{ value: string; label: string }> = [
-  { value: "30", label: "30 s" },
-  { value: "60", label: "1 min" },
-  { value: "120", label: "2 min" },
-  { value: "300", label: "5 min" },
-  { value: "600", label: "10 min" },
-  { value: "1200", label: "20 min" },
-];
+const LENGTH_STOPS = [15, 30, 45, 60, 90, 120, 180, 300, 600, 900, 1200, 1800];
+const lengthLabel = (s: number) => (s < 60 ? `${s} seconds` : s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)} min ${s % 60} s`);
 const TIERS: Array<{ value: QualityTier; label: string; hint: string }> = [
   { value: "draft", label: "Draft", hint: "Fast and cheap, for testing a story" },
   { value: "standard", label: "Standard", hint: "Balanced quality and cost" },
@@ -99,6 +95,8 @@ export function NewProduction() {
   const [maxEpisodes, setMaxEpisodes] = React.useState("6");
   const [language, setLanguage] = React.useState("en-US");
   const [style, setStyle] = React.useState("");
+  const [styleId, setStyleId] = React.useState<string | null>(sp.get("style"));
+  const styles = useStyles();
   const [cast, setCast] = React.useState<string[]>([]);
   const [cp, setCp] = React.useState({ approveBible: true, approveStoryboard: false, approveCut: false });
   const [audio, setAudio] = React.useState({ dialogue: true, music: true, subtitles: true });
@@ -168,6 +166,7 @@ export function NewProduction() {
         audio: { dialogue: audio.dialogue, music: audio.music, sfx: true, subtitles: audio.subtitles },
         checkpoints: cp,
         language,
+        styleId: styleId ?? undefined,
         characterIds: cast,
       } as CreateProductionInput["settings"],
     });
@@ -214,7 +213,14 @@ export function NewProduction() {
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2">
-            <Field label="Format">
+            <Field
+              label="Format"
+              hint={
+                <Link href="/app/formats" className="text-grade underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Make videos like this: follow a storytelling format
+                </Link>
+              }
+            >
               <Select value={format} onValueChange={(v) => setFormat(v as ProductionFormat)}>
                 <SelectTrigger aria-label="Format">
                   <SelectValue />
@@ -253,9 +259,19 @@ export function NewProduction() {
             />
           </Field>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <Field label={mode === "one_shot" ? "Length" : "Episode length"}>
-              <Segmented aria-label="Length" value={length} onValueChange={setLength} options={LENGTHS} size="sm" />
+          <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+            <Field label={mode === "one_shot" ? "Length" : "Episode length"} hint="Each episode shows a progress bar that fills toward this length while it is made.">
+              <div className="flex items-center gap-4">
+                <Slider
+                  aria-label="Episode length"
+                  min={0}
+                  max={LENGTH_STOPS.length - 1}
+                  step={1}
+                  value={[Math.max(0, LENGTH_STOPS.indexOf(Number(length)))]}
+                  onValueChange={([i]) => setLength(String(LENGTH_STOPS[i] ?? 60))}
+                />
+                <span className="t-data w-24 flex-none text-right text-[15px] font-semibold text-fg">{lengthLabel(Number(length))}</span>
+              </div>
             </Field>
             <Field label="Aspect ratio">
               <Segmented aria-label="Aspect ratio" value={aspect} onValueChange={setAspect} options={ASPECTS.map((a) => ({ value: a, label: a }))} size="sm" />
@@ -272,9 +288,21 @@ export function NewProduction() {
             <Segmented aria-label="Quality" value={tier} onValueChange={setTier} options={TIERS.map((t) => ({ value: t.value, label: t.label }))} />
           </Field>
 
-          <Field label="Visual style (optional)" htmlFor="style" hint="Overrides the Director’s choice, for example “16mm documentary, handheld, desaturated”.">
-            <Input id="style" value={style} onChange={(e) => setStyle(e.target.value)} maxLength={2000} placeholder="Let the Director choose" />
-          </Field>
+          <section aria-labelledby="style-h" className="space-y-2">
+            <Label id="style-h">Style</Label>
+            <StylePicker
+              allowAuto
+              value={styleId}
+              onChange={(id) => {
+                setStyleId(id);
+                const st = styles.data?.find((x) => x.id === id);
+                if (st?.aspectRatio && (ASPECTS as readonly string[]).includes(st.aspectRatio)) setAspect(st.aspectRatio as (typeof ASPECTS)[number]);
+              }}
+            />
+            <Field label="Extra direction (optional)" htmlFor="style" hint="Added on top of the style, for example “handheld, desaturated”.">
+              <Input id="style" value={style} onChange={(e) => setStyle(e.target.value)} maxLength={2000} placeholder="None" />
+            </Field>
+          </section>
 
           <section aria-labelledby="cast-h" className="space-y-2">
             <Label id="cast-h">Cast</Label>

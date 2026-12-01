@@ -395,7 +395,7 @@ function MessageLine({ m, canAct, onAsk }: { m: ProductionMessageDTO; canAct: bo
 
   if (m.kind === "action") {
     const st = data.status ?? "done";
-    const media = assets.filter((a) => a.kind !== "audio" || true);
+    const media = assets;
     const generated = data.tool === "generate_image" || data.tool === "generate_video";
     return (
       <li>

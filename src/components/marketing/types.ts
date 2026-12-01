@@ -6,6 +6,15 @@ export interface MediaRef {
   poster: string | null;
 }
 
+/** A public showcase item reduced to what the marketing pages draw. */
+export interface ShowcaseMedia extends MediaRef {
+  id: string;
+  /** width / height */
+  ratio: number;
+  prompt: string;
+  modelName: string;
+}
+
 export interface LineupModel {
   id: string;
   name: string;
