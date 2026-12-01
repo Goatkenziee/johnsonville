@@ -31,7 +31,7 @@ function fmtSeconds(s: number): string {
   if (s < 90) return `${Math.floor(s)} s`;
   const m = Math.floor(s / 60);
   if (m < 120) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${m % 60} min`;
+  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 60)} h`;
 }
 
 function Row({ name, vendor, value, ratio }: { name: string; vendor: string; value: string; ratio: number }) {
