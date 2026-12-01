@@ -205,7 +205,7 @@ export function musicLevelAt(spec: FormatSpec, pct: number): number {
 /** Plain-text brief of the format for planner prompts (showrunner + screenwriter). */
 export function describeFormatSpec(spec: FormatSpec, opts: { targetSec?: number; episodeIndex?: number } = {}): string {
   const target = opts.targetSec ?? spec.length.typicalSec;
-  const lines: string[] = [
+  const lines: Array<string | null> = [
     `FORMAT "${spec.name}" (${spec.genre}) — follow it faithfully; the audience subscribes for exactly this recipe.`,
     `Logline pattern: ${spec.loglinePattern}`,
     `Runtime: typically ${spec.length.typicalSec}s (range ${spec.length.minSec}-${spec.length.maxSec}s); this episode ~${target}s. Native aspect ${spec.aspectRatio}.`,
@@ -227,7 +227,7 @@ export function describeFormatSpec(spec: FormatSpec, opts: { targetSec?: number;
     spec.doList.length ? `ALWAYS:\n${spec.doList.map((r) => `- ${r}`).join("\n")}` : null,
     spec.dontList.length ? `NEVER:\n${spec.dontList.map((r) => `- ${r}`).join("\n")}` : null,
   ];
-  return lines.filter(Boolean).join("\n");
+  return lines.filter((l): l is string => Boolean(l)).join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +237,7 @@ export function describeFormatSpec(spec: FormatSpec, opts: { targetSec?: number;
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends Array<infer U> ? U[] : T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 function merge<T extends object>(base: T, patch: DeepPartial<T>): T {
-  const out: Record<string, unknown> = { ...base };
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
   for (const [k, v] of Object.entries(patch)) {
     const cur = out[k];
     out[k] = v && typeof v === "object" && !Array.isArray(v) && cur && typeof cur === "object" && !Array.isArray(cur) ? merge(cur as object, v as object) : v;
