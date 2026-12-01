@@ -250,6 +250,22 @@ export function NewProduction() {
             </Field>
           </div>
 
+          <section aria-labelledby="style-h" className="space-y-2">
+            <Label id="style-h">Style</Label>
+            <StylePicker
+              allowAuto
+              value={styleId}
+              onChange={(id) => {
+                setStyleId(id);
+                const st = styles.data?.find((x) => x.id === id);
+                if (st?.aspectRatio && (ASPECTS as readonly string[]).includes(st.aspectRatio)) setAspect(st.aspectRatio as (typeof ASPECTS)[number]);
+              }}
+            />
+            <Field label="Extra direction (optional)" htmlFor="style" hint="Added on top of the style, for example “handheld, desaturated”.">
+              <Input id="style" value={style} onChange={(e) => setStyle(e.target.value)} maxLength={2000} placeholder="None" />
+            </Field>
+          </section>
+
           <Field label="Mode" hint={mode === "infinite" ? "Keeps writing and airing episodes until you stop it or the budget runs out." : mode === "series" ? "Episodes air one after another, each planned from the story so far." : "One finished film."}>
             <Segmented
               aria-label="Mode"
@@ -287,22 +303,6 @@ export function NewProduction() {
           <Field label="Quality" hint={TIERS.find((t) => t.value === tier)?.hint}>
             <Segmented aria-label="Quality" value={tier} onValueChange={setTier} options={TIERS.map((t) => ({ value: t.value, label: t.label }))} />
           </Field>
-
-          <section aria-labelledby="style-h" className="space-y-2">
-            <Label id="style-h">Style</Label>
-            <StylePicker
-              allowAuto
-              value={styleId}
-              onChange={(id) => {
-                setStyleId(id);
-                const st = styles.data?.find((x) => x.id === id);
-                if (st?.aspectRatio && (ASPECTS as readonly string[]).includes(st.aspectRatio)) setAspect(st.aspectRatio as (typeof ASPECTS)[number]);
-              }}
-            />
-            <Field label="Extra direction (optional)" htmlFor="style" hint="Added on top of the style, for example “handheld, desaturated”.">
-              <Input id="style" value={style} onChange={(e) => setStyle(e.target.value)} maxLength={2000} placeholder="None" />
-            </Field>
-          </section>
 
           <section aria-labelledby="cast-h" className="space-y-2">
             <Label id="cast-h">Cast</Label>

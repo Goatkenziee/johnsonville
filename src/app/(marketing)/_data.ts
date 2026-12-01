@@ -6,7 +6,8 @@ import { estimateCredits, listModels, type ModelDef } from "@/lib/models";
 import { APPS, CAMERA_MOTIONS, EFFECTS } from "@/lib/presets";
 import { STYLES } from "@/lib/director/styles";
 import type { GenerationDTO } from "@/lib/api/types";
-import type { LineupModel, LandingStats, StyleCard } from "@/components/marketing/types";
+import type { LineupModel, LandingStats, ShowcaseMedia, StyleCard } from "@/components/marketing/types";
+import { ratioOf, stillOf, visualOutput } from "@/components/marketing/media-utils";
 
 /** Public showcase items for first paint. Never throws: an empty list means "show the product instead". */
 export async function getShowcase(limit = 40, modality?: "image" | "video"): Promise<GenerationDTO[]> {
@@ -17,6 +18,15 @@ export async function getShowcase(limit = 40, modality?: "image" | "video"): Pro
   } catch {
     return [];
   }
+}
+
+/** Showcase items reduced to what the landing draws (keeps the client payload small). */
+export function toShowcaseMedia(items: GenerationDTO[]): ShowcaseMedia[] {
+  return items.flatMap((g) => {
+    const out = visualOutput(g);
+    if (!out) return [];
+    return [{ id: g.id, kind: out.kind as "video" | "image", url: out.url, poster: stillOf(out), ratio: ratioOf(g), prompt: g.prompt ?? "", modelName: g.modelName }];
+  });
 }
 
 const LINEUP_IDS = [
