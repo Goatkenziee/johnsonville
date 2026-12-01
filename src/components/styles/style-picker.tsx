@@ -56,7 +56,7 @@ function StyleCard({ style, selected, onSelect, compact }: { style: StyleDTO; se
         selected ? "border-grade" : "border-border hover:border-border-strong",
       )}
     >
-      <div className={cn("relative w-full overflow-hidden bg-background", style.aspectRatio === "9:16" ? "aspect-[4/5]" : "aspect-video")}>
+      <div className={cn("relative w-full overflow-hidden bg-background", !style.previewUrl ? "aspect-[16/6]" : style.aspectRatio === "9:16" ? "aspect-[4/5]" : "aspect-video")}>
         {isVideo ? (
           <video
             ref={videoRef}
@@ -72,11 +72,8 @@ function StyleCard({ style, selected, onSelect, compact }: { style: StyleDTO; se
           // eslint-disable-next-line @next/next/no-img-element
           <img src={style.previewUrl ?? ""} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
-          <div className="flex size-full flex-col justify-between bg-surface-2 p-2.5">
-            <span className="t-title line-clamp-3 text-[14px] leading-[1.15] text-fg" style={{ fontStretch: "112%" }}>
-              {style.name.split(" — ")[0]}
-            </span>
-            <span className="text-[11px] text-subtle">Preview not rendered yet</span>
+          <div className="flex size-full items-end bg-surface-2 p-2">
+            <span className="text-[11px] text-subtle">No preview yet</span>
           </div>
         )}
         <span className="absolute left-1.5 top-1.5 inline-flex h-5 items-center gap-1 rounded-[3px] bg-black/70 px-1.5 text-[10.5px] font-medium text-fg">
