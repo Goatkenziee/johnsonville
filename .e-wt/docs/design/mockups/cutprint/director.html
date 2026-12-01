@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ardent Crossing: Director, Cutprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cutprint.css">
+<style>
+  html, body { height: 100%; }
+  body { font-size: 13.5px; overflow: hidden; }
+  .app { display: grid; grid-template-columns: 60px minmax(0, 1fr); height: 100vh; }
+
+  /* ---------------------------------------------------------------- rail */
+  .rail { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 12px; border-right: 1px solid var(--rule); }
+  .rail .brand-mark { margin-bottom: 18px; }
+  .rail a, .rail button { position: relative; width: 40px; height: 38px; display: grid; place-items: center; border-radius: 3px; color: var(--screen-faint); border: 0; background: none; }
+  .rail a:hover, .rail button:hover { color: var(--screen); background: var(--booth-2); }
+  .rail a[aria-current="page"] { color: var(--screen); background: var(--booth); }
+  .rail a[aria-current="page"]::before { content: ""; position: absolute; left: -10px; top: 11px; width: 4px; height: 16px; border-radius: 0 2px 2px 0; background: var(--daylight); }
+  .rail .sep { width: 24px; height: 1px; background: var(--rule-strong); margin: 8px 0; }
+  .rail .avatar { margin-top: auto; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: url(assets/portrait-ines.svg) center/cover; flex: none; }
+
+  .main { display: grid; grid-template-rows: 60px minmax(0, 1fr); min-width: 0; min-height: 0; }
+
+  /* ---------------------------------------------------------------- production header */
+  .prod-head { display: flex; align-items: center; gap: 18px; padding: 0 20px 0 16px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .back { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 3px; color: var(--screen-dim); text-decoration: none; }
+  .back:hover { background: var(--booth-2); color: var(--screen); }
+  .title h1 { font-size: 19px; font-stretch: 118%; font-weight: 780; letter-spacing: -0.025em; line-height: 1.1; }
+  .title p { font-size: 12px; color: var(--screen-faint); margin-top: 2px; }
+  .budget { margin-left: auto; display: grid; grid-template-columns: auto 200px auto; column-gap: 12px; row-gap: 3px; align-items: center; }
+  .budget .k { font-size: 12px; color: var(--screen-faint); }
+  .budget .v { font-size: 13px; font-weight: 600; text-align: right; }
+  .budget .v span { color: var(--screen-faint); font-weight: 450; }
+  .meter { position: relative; height: 8px; background: var(--booth-2); border-radius: 1px; overflow: hidden; }
+  .meter .spent { position: absolute; inset: 0 auto 0 0; width: var(--spent); background: var(--screen); }
+  .meter .ask { position: absolute; inset: 0 auto 0 var(--spent); width: var(--ask); background: repeating-linear-gradient(135deg, var(--tungsten) 0 3px, transparent 3px 6px); }
+  .meter .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0,0,0,.6) calc(10% - 1px) 10%); }
+  .budget .sub { grid-column: 2 / 4; font-size: 11.5px; color: var(--screen-faint); }
+  .head-acts { display: flex; gap: 8px; padding-left: 18px; border-left: 1px solid var(--rule); }
+
+  /* ---------------------------------------------------------------- body layout */
+  .body { display: grid; grid-template-columns: 264px minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr) 206px; min-height: 0; }
+  .bible { grid-row: 1; grid-column: 1; overflow-y: auto; border-right: 1px solid var(--rule); padding: 14px 16px 20px; }
+  .center { grid-row: 1; grid-column: 2; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .director { grid-row: 1 / 3; grid-column: 3; background: var(--booth); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--rule); }
+  .timeline { grid-row: 2; grid-column: 1 / 3; border-top: 1px solid var(--rule); display: flex; flex-direction: column; min-width: 0; background: var(--masking); }
+
+  .sec + .sec { margin-top: 16px; }
+  .sec h2 { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 650; margin-bottom: 9px; }
+  .sec h2 a { font-size: 12px; font-weight: 560; color: var(--daylight); text-decoration: none; }
+  .ptabs { display: flex; gap: 2px; margin-bottom: 14px; }
+  .ptabs button { height: 28px; padding: 0 9px; border: 0; border-radius: 3px; background: none; color: var(--screen-faint); font-size: 12.5px; font-weight: 560; }
+  .ptabs button[aria-selected="true"] { background: var(--booth); color: var(--screen); }
+  .logline { font-family: var(--font-script); font-size: 13.5px; line-height: 1.5; }
+  .rules li { position: relative; padding-left: 14px; font-family: var(--font-script); font-size: 12.5px; line-height: 1.45; color: var(--screen-dim); }
+  .rules li + li { margin-top: 6px; }
+  .rules li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 5px; height: 4px; border-radius: 1px; background: var(--screen-faint); }
+  .cast li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; padding: 5px 0; }
+  .cast li + li { border-top: 1px solid var(--rule); }
+  .cast img { width: 34px; height: 34px; object-fit: cover; border-radius: 2px; }
+  .cast b { display: block; font-size: 13px; font-weight: 640; }
+  .cast b span { font-weight: 450; color: var(--screen-faint); }
+  .cast small { display: flex; gap: 6px; align-items: center; font-size: 11.5px; color: var(--screen-faint); }
+  .cast small .i { width: 12px; height: 12px; }
+  .ledger li { font-size: 12.5px; padding: 7px 0; border-top: 1px solid var(--rule); }
+  .ledger li span { display: block; font-family: var(--font-script); font-size: 12.5px; line-height: 1.4; }
+  .ledger li em { font-style: normal; font-size: 11.5px; color: var(--screen-faint); }
+
+  /* ---------------------------------------------------------------- live channel */
+  .player { position: relative; flex: none; }
+  .player .print { aspect-ratio: 2.39 / 1; max-height: 262px; width: 100%; }
+  .player .print .plate img { object-position: 50% 45%; }
+  .ov { position: absolute; z-index: 8; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; }
+  .ov.tl { left: 14px; top: 12px; }
+  .ov.tl .ep { color: var(--screen-dim); font-weight: 500; }
+  .ov.tr { right: 14px; top: 12px; color: var(--screen-dim); font-weight: 500; }
+  .cue { width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle, #fff 0 38%, #1a1a1a 40% 58%, rgba(255,255,255,.85) 60% 100%); box-shadow: 0 0 8px rgba(255,255,255,.55); }
+  @media (prefers-reduced-motion: no-preference) { .cue { animation: cue 3.2s steps(1) infinite; } }
+  @keyframes cue { 0%, 8%, 16%, 100% { opacity: 1; } 4%, 12% { opacity: .15; } }
+  .subtitle { position: absolute; left: 50%; bottom: 46px; z-index: 8; transform: translateX(-50%); font-size: 15px; font-weight: 560; text-shadow: 0 1px 2px #000, 0 0 12px rgba(0,0,0,.8); white-space: nowrap; }
+  .scrub-bar { position: absolute; left: 14px; right: 14px; bottom: 30px; z-index: 8; height: 3px; background: rgba(243,238,230,.18); }
+  .scrub-bar .ahead { position: absolute; inset: 0 auto 0 0; width: 100%; background: repeating-linear-gradient(90deg, rgba(243,238,230,.35) 0 6px, transparent 6px 8px); }
+  .scrub-bar .played { position: absolute; inset: 0 auto 0 0; width: 65.3%; background: var(--screen); }
+  .scrub-bar .head { position: absolute; left: 65.3%; top: -4px; width: 2px; height: 11px; background: var(--tungsten); }
+  .scrub-bar .ep-mark { position: absolute; left: 100%; top: -5px; width: 1px; height: 13px; background: rgba(243,238,230,.5); }
+  .ov.bl { left: 14px; bottom: 8px; font-weight: 500; color: var(--screen-dim); }
+  .ov.bl .tc { color: var(--screen); font-size: 12.5px; }
+  .ov.br { right: 8px; bottom: 3px; gap: 2px; }
+  .ov.br button { width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; color: var(--screen-dim); }
+  .ov.br button:hover { color: var(--screen); background: rgba(0,0,0,.5); }
+  .ov.br .i { width: 16px; height: 16px; }
+  .player .shade { position: absolute; inset: auto 0 0 0; height: 90px; z-index: 7; background: linear-gradient(transparent, rgba(0,0,0,.75)); pointer-events: none; }
+
+  .reels { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); }
+  .reel { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; padding: 9px 14px; border-right: 1px solid var(--rule); min-width: 0; }
+  .reel:last-child { border-right: 0; }
+  .reel .ic { grid-row: span 2; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--rule-strong); color: var(--screen-faint); }
+  .reel .ic .i { width: 14px; height: 14px; }
+  .reel b { font-size: 12.5px; font-weight: 640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reel span { font-size: 11.5px; color: var(--screen-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reel.now .ic { border-color: var(--tally); color: var(--tally); }
+  .reel.shooting .ic { border-color: var(--tungsten); color: var(--tungsten); }
+  .reel.shooting span { color: var(--screen-dim); }
+
+  /* ---------------------------------------------------------------- shot board */
+  .board { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .board-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 14px 6px; }
+  .board-head h2 { font-size: 14px; font-weight: 700; }
+  .board-head h2 span { font-weight: 450; color: var(--screen-faint); margin-left: 6px; }
+  .board-head .seg { margin-left: auto; }
+  .board-head .seg button { height: 26px; font-size: 12px; min-width: 0; padding: 0 9px; }
+  .shots { flex: 1; overflow-y: auto; }
+  .shot { display: grid; grid-template-columns: 34px 72px minmax(0, 1fr) 118px 148px 52px; gap: 12px; align-items: center; padding: 5px 14px; border-top: 1px solid var(--rule); min-height: 46px; }
+  .shot:hover { background: rgba(243,238,230,.025); }
+  .shot .id { font-stretch: 74%; font-weight: 650; font-size: 13px; color: var(--screen-dim); }
+  .shot .print { width: 72px; aspect-ratio: 2.39 / 1; }
+  .shot .print .stock { height: 5px; background-size: 7px 5px; }
+  .shot .print .slit { box-shadow: 0 0 6px 1px rgba(255,176,84,.9); }
+  .shot .desc { min-width: 0; font-family: var(--font-script); font-size: 12.5px; line-height: 1.35; }
+  .shot .desc b { display: block; font-weight: 700; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot .desc span { display: block; color: var(--screen-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot .model { font-size: 12.5px; line-height: 1.3; }
+  .shot .model small { display: block; color: var(--screen-faint); font-size: 11.5px; }
+  .shot .model s { color: var(--screen-faint); }
+  .shot .st { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+  .shot .st small { display: block; font-weight: 450; color: var(--screen-faint); font-size: 11.5px; }
+  .shot .st.warm { color: var(--tungsten); }
+  .shot .acts { display: flex; justify-content: flex-end; gap: 4px; }
+  .shot .acts .btn { height: 28px; padding: 0 8px; font-size: 12px; }
+  .shot .circled svg { width: calc(100% + 14px); height: calc(100% + 8px); }
+  .shot.new { box-shadow: inset 3px 0 0 var(--daylight); }
+  .tag-you { display: inline-block; margin-left: 6px; font-family: var(--font-ui); font-size: 10.5px; font-weight: 650; color: var(--daylight); vertical-align: 1px; }
+
+  /* ---------------------------------------------------------------- director chat */
+  .d-head { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--rule); }
+  .d-head h2 { font-size: 15px; font-weight: 720; }
+  .working { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--screen-dim); }
+  .working i { width: 7px; height: 7px; border-radius: 50%; background: var(--tungsten); box-shadow: 0 0 8px var(--tungsten); }
+  @media (prefers-reduced-motion: no-preference) { .working i { animation: tally 1.6s ease-in-out infinite; } }
+  .log { flex: 1; overflow-y: auto; padding: 12px 16px 8px; }
+  .line + .line { margin-top: 13px; }
+  .cuewho { font-family: var(--font-script); font-weight: 700; font-size: 12.5px; padding-left: 70px; display: flex; gap: 10px; align-items: baseline; }
+  .cuewho time { font-family: var(--font-ui); font-weight: 450; font-size: 11px; color: var(--screen-faint); }
+  .line.you .cuewho { color: var(--daylight); }
+  .said { margin-top: 2px; font-family: var(--font-script); font-size: 12.5px; line-height: 1.45; padding-left: 18px; }
+  .acts-log { margin-top: 10px; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
+  .acts-log li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 6px 2px; font-size: 12.5px; line-height: 1.35; }
+  .acts-log li + li { border-top: 1px solid var(--rule); }
+  .acts-log li .i { width: 15px; height: 15px; margin-top: 1px; color: var(--screen-faint); }
+  .acts-log li.run .i { color: var(--tungsten); }
+  .acts-log li small { display: block; color: var(--screen-faint); font-size: 11.5px; }
+  .ask { margin-top: 10px; padding: 11px 12px; border: 1px solid rgba(255,176,84,.45); border-radius: 3px; background: rgba(255,176,84,.06); }
+  .ask b { display: block; font-size: 13.5px; font-weight: 680; }
+  .ask p { margin-top: 4px; font-size: 12.5px; color: var(--screen-dim); line-height: 1.45; }
+  .ask .row { margin-top: 10px; display: flex; gap: 8px; }
+  .ask .btn { height: 34px; font-size: 13px; padding: 0 12px; }
+  .composer { flex: none; padding: 10px 14px 14px; border-top: 1px solid var(--rule); }
+  .composer textarea { display: block; width: 100%; height: 56px; resize: none; padding: 10px 12px; background: var(--masking); border: 1px solid var(--edge); border-radius: 3px; font-family: var(--font-script); font-size: 13px; line-height: 1.45; color: var(--screen); }
+  .composer textarea::placeholder { color: var(--screen-faint); }
+  .composer textarea:focus-visible { outline-offset: 0; border-color: var(--daylight); }
+  .composer .row { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+  .composer .row .note { font-size: 11.5px; color: var(--screen-faint); }
+  .composer .row .btn { margin-left: auto; height: 32px; }
+  .mini { height: 26px; padding: 0 8px; border-radius: 3px; border: 1px solid var(--rule-strong); background: none; color: var(--screen-dim); font-size: 12px; font-weight: 560; display: inline-flex; align-items: center; gap: 5px; }
+  .mini .i { width: 14px; height: 14px; }
+
+  /* ---------------------------------------------------------------- timeline */
+  .tl-head { flex: none; display: flex; align-items: center; gap: 14px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .tl-head h2 { font-size: 13px; font-weight: 700; }
+  .tl-head .tc { font-size: 13.5px; color: var(--tungsten); }
+  .tl-head .hint { font-size: 12px; color: var(--screen-faint); }
+  .tl-head .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .tl-head .switch { font-size: 12.5px; font-weight: 600; }
+  .tl-body { flex: 1; display: grid; grid-template-columns: 82px minmax(0, 1fr); min-height: 0; padding-top: 4px; }
+  .tl-labels { display: grid; grid-template-rows: 20px 22px 34px 22px 18px 20px; row-gap: 3px; padding: 0 0 0 14px; font-size: 11.5px; color: var(--screen-faint); align-items: center; }
+  .tl-lanes { position: relative; display: grid; grid-template-rows: 20px 22px 34px 22px 18px 20px; row-gap: 3px; padding-right: 14px; overflow: hidden; }
+  .ruler { position: relative; border-bottom: 1px solid var(--rule); }
+  .ruler span { position: absolute; bottom: 4px; font-size: 11px; color: var(--screen-faint); transform: translateX(3px); }
+  .ruler span::before { content: ""; position: absolute; left: -3px; bottom: -4px; width: 1px; height: 7px; background: var(--rule-strong); }
+  .ruler { background-image: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 2%); background-size: 100% 4px; background-repeat: repeat-x; background-position: bottom; }
+  .lane { position: relative; }
+  .clip { position: absolute; top: 0; bottom: 0; border-radius: 2px; overflow: hidden; }
+  .clip.cap { background: var(--booth-3); font-family: var(--font-script); font-size: 11px; line-height: 22px; padding: 0 7px; color: var(--screen-dim); white-space: nowrap; text-overflow: ellipsis; }
+  .clip.pic { background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+  .clip.pic b { position: absolute; left: 5px; top: 4px; font-size: 10.5px; font-weight: 700; font-stretch: 74%; background: rgba(0,0,0,.72); padding: 1px 4px; border-radius: 2px; }
+  .clip.pic.raw { background: var(--mask); background-image: var(--grain), linear-gradient(135deg, #d77a3a, #9a4518); background-blend-mode: overlay, normal; }
+  .clip.pic.neg { background-blend-mode: multiply; }
+  .clip.pic.neg::after { content: ""; position: absolute; inset: 0; background: #E8843C; mix-blend-mode: multiply; opacity: .85; }
+  .clip.pic.neg { filter: none; }
+  .clip.pic.neg .negimg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: invert(1) contrast(.95) saturate(.85); }
+  .clip.pic.neg b { z-index: 2; }
+  .clip.wave { background: repeating-linear-gradient(90deg, rgba(243,238,230,.55) 0 1.5px, transparent 1.5px 3.5px); -webkit-mask: linear-gradient(transparent 15%, #000 35%, #000 65%, transparent 85%); mask: linear-gradient(transparent 15%, #000 35%, #000 65%, transparent 85%); opacity: .75; }
+  .clip.wave.score { opacity: .35; }
+  .clip.who { background: none; font-size: 10.5px; font-weight: 650; color: var(--screen-dim); line-height: 22px; padding-left: 4px; mask: none; -webkit-mask: none; opacity: 1; }
+  .clip.fx { background: rgba(243,238,230,.06); border: 1px solid var(--rule-strong); font-size: 11px; line-height: 18px; padding: 0 6px; color: var(--screen-dim); white-space: nowrap; }
+  .lockbox { position: absolute; z-index: 3; top: 48px; height: 34px; box-shadow: inset 0 0 0 2px var(--daylight); border-radius: 2px; pointer-events: none; }
+  .lockbox span { position: absolute; left: 4px; bottom: 3px; font-size: 10.5px; font-weight: 700; color: var(--on-daylight); background: var(--daylight); padding: 1px 5px 1px 3px; border-radius: 2px; display: inline-flex; gap: 3px; align-items: center; }
+  .lockbox .i { width: 11px; height: 11px; }
+  .playhead { position: absolute; z-index: 4; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tungsten); box-shadow: 0 0 8px rgba(255,176,84,.6); }
+  .playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: var(--tungsten); }
+  .pencil { position: absolute; z-index: 3; top: 20px; bottom: 0; width: 0; border-left: 1.6px solid var(--screen); transform: rotate(1.2deg); transform-origin: top; }
+  .pencil span { position: absolute; top: 89px; left: 6px; line-height: 18px; white-space: nowrap; font-family: var(--font-script); font-size: 11.5px; color: var(--screen); background: rgba(0,0,0,.85); padding: 0 3px; }
+  .unrendered { position: absolute; z-index: 2; top: 20px; bottom: 0; right: 14px; background: repeating-linear-gradient(135deg, rgba(194,98,42,.08) 0 6px, transparent 6px 12px); border-left: 1px dashed rgba(194,98,42,.6); pointer-events: none; }
+
+  /* ---------------------------------------------------------------- narrow screens */
+  @media (max-width: 1100px) {
+    body { overflow: auto; }
+    .app { height: auto; grid-template-columns: 1fr; }
+    .rail { display: none; }
+    .main { grid-template-rows: auto auto; grid-template-columns: minmax(0, 1fr); }
+    .body { min-width: 0; }
+    .center { order: 1; } .director { order: 2; } .timeline { order: 3; } .bible { order: 4; border-top: 1px solid var(--rule); }
+    .center, .bible, .director, .timeline { min-width: 0; max-width: 100vw; }
+    .prod-head .title { flex: 1; min-width: 0; }
+    .head-acts { width: 100%; }
+    .head-acts .btn:first-child { flex: 1; }
+    .ov.tr span:first-child { display: none; }
+    .player .print { max-height: none; }
+    .tl-head { flex-wrap: wrap; height: auto; padding: 8px 14px; row-gap: 6px; }
+    .tl-head .hint { display: none; }
+    .prod-head { flex-wrap: wrap; padding: 12px 16px; row-gap: 12px; white-space: normal; }
+    .budget { margin-left: 0; width: 100%; grid-template-columns: auto 1fr auto; }
+    .head-acts { padding-left: 0; border-left: 0; }
+    .body { display: flex; flex-direction: column; }
+    .bible, .center, .director, .timeline { border: 0; }
+    .director { min-height: 640px; }
+    .timeline { overflow-x: auto; }
+    .tl-body { min-width: 820px; height: 190px; }
+    .shot { grid-template-columns: 36px 72px minmax(0, 1fr); }
+    .shot .model, .shot .acts { display: none; }
+    .shot .st { grid-column: 3; }
+    .reels { grid-template-columns: 1fr 1fr; }
+    .subtitle { font-size: 13px; bottom: 40px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="12" rx="1"/><path d="M6 5h12M8.5 2.5h7"/></symbol>
+  <symbol id="i-reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="17" r="1.8"/><circle cx="7" cy="12" r="1.8"/><circle cx="17" cy="12" r="1.8"/></symbol>
+  <symbol id="i-onair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.6 5.6 0 0 0 0 8M16 8a5.6 5.6 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 15.5-5-5-9 8.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="1"/><path d="m16 10.5 5-3v9l-5-3"/></symbol>
+  <symbol id="i-lips" viewBox="0 0 24 24"><path d="M3 12c2.5-3.5 5-4.5 6.5-3.2L12 10l2.5-1.2C16 7.5 18.5 8.5 21 12c-2.5 3.6-5.5 5-9 5s-6.5-1.4-9-5Z"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><rect x="2.5" y="8" width="12" height="9" rx="1"/><path d="m14.5 11 4-2.5v8l-4-2.5"/><path d="M4 4.5h7m0 0-2-2m2 2-2 2"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-upscale" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 0-2.5 2-2.5 3.5S2.5 20 2.5 20s3.5.5 5-1 2-3 .5-4.5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6.5"/><rect x="13" y="4" width="8" height="6.5"/><rect x="3" y="13.5" width="8" height="6.5"/><rect x="13" y="13.5" width="8" height="6.5"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M3.5 9h17M9 9v11.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 3v18M16 3v18M4 7.5h4M4 12h4M4 16.5h4M16 7.5h4M16 12h4M16 16.5h4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="i-extend" viewBox="0 0 24 24"><rect x="3" y="7" width="10" height="10" rx="1"/><path d="M16 12h5m0 0-2.5-2.5M21 12l-2.5 2.5"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="m12 13 3.5-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.5M4 12h.5M4 17.5h.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 4.5 20 7.5l-3 3"/><path d="M20 7.5H8a4.5 4.5 0 0 0 0 9h1"/><path d="M7 19.5 4 16.5l3-3"/><path d="M4 16.5h12a4.5 4.5 0 0 0 0-9h-1"/></symbol>
+</svg>
+
+<a class="skip" href="#board">Skip to the shot board</a>
+<div class="app">
+  <nav class="rail" aria-label="Primary">
+    <svg class="brand-mark" viewBox="0 0 31 13" aria-label="Cutprint" role="img"><rect width="17" height="13" fill="#F3EEE6"/><rect x="17" width="14" height="13" fill="#C2622A"/><rect x="16" width="2" height="13" fill="#FFB054"/></svg>
+    <button aria-label="New"><svg class="i"><use href="#i-plus"/></svg></button>
+    <span class="sep"></span>
+    <a href="#" aria-label="Home"><svg class="i"><use href="#i-home"/></svg></a>
+    <a href="#" aria-label="Showcase"><svg class="i"><use href="#i-explore"/></svg></a>
+    <a href="#" aria-label="Library"><svg class="i"><use href="#i-library"/></svg></a>
+    <span class="sep"></span>
+    <a href="director.html" aria-label="Productions" aria-current="page"><svg class="i"><use href="#i-reel"/></svg></a>
+    <a href="#" aria-label="Channels"><svg class="i"><use href="#i-onair"/></svg></a>
+    <span class="sep"></span>
+    <a href="#" aria-label="Image"><svg class="i"><use href="#i-image"/></svg></a>
+    <a href="create-video.html" aria-label="Video"><svg class="i"><use href="#i-video"/></svg></a>
+    <a href="#" aria-label="Lip sync and voices"><svg class="i"><use href="#i-lips"/></svg></a>
+    <a href="#" aria-label="Characters"><svg class="i"><use href="#i-cast"/></svg></a>
+    <a href="#" aria-label="Moves and effects"><svg class="i"><use href="#i-move"/></svg></a>
+    <a href="#" aria-label="Storyboards"><svg class="i"><use href="#i-board"/></svg></a>
+    <span class="avatar" aria-hidden="true"></span>
+  </nav>
+
+  <div class="main">
+    <header class="prod-head">
+      <a class="back" href="#" aria-label="All productions"><svg class="i"><use href="#i-chev-l"/></svg></a>
+      <div class="title">
+        <h1>The Ardent Crossing</h1>
+        <p>Series, running 47 days. 12 episodes aired.</p>
+      </div>
+      <div class="budget" aria-label="Budget">
+        <span class="k">Episode 13</span>
+        <div class="meter" style="--spent:76%;--ask:13%" role="meter" aria-valuemin="0" aria-valuemax="2120" aria-valuenow="1612" aria-label="Episode 13 budget: 1,612 of 2,120 credits spent"><span class="spent"></span><span class="ask"></span><span class="ticks"></span></div>
+        <span class="v t-data">1,612 <span>of 2,120</span></span>
+        <span class="sub">21,600 credits left this month. Rejected takes are not billed.</span>
+      </div>
+      <div class="head-acts">
+        <button class="btn btn-quiet btn-sm"><svg class="i"><use href="#i-pause"/></svg>Pause after this shot</button>
+        <button class="btn btn-danger btn-sm"><svg class="i"><use href="#i-stop"/></svg>Stop</button>
+      </div>
+    </header>
+
+    <div class="body">
+      <aside class="bible" aria-label="Story bible">
+        <div class="ptabs" role="tablist"><button role="tab" aria-selected="true">Story</button><button role="tab" aria-selected="false">Places</button><button role="tab" aria-selected="false">Look</button></div>
+        <section class="sec">
+          <h2>Logline <a href="#">Edit</a></h2>
+          <p class="logline">A ferry pilot keeps meeting a passenger who says the boat sank in 1987.</p>
+        </section>
+        <section class="sec">
+          <h2>Rules of the world</h2>
+          <ul class="rules">
+            <li>The ferry leaves Ardent at 11:40 every night.</li>
+            <li>Only Ines can see Agnes. Others hear a radio.</li>
+            <li>Every episode ends at the Ardent pier.</li>
+          </ul>
+        </section>
+        <section class="sec">
+          <h2>Cast <a href="#">Add</a></h2>
+          <ul class="cast">
+            <li><img src="assets/portrait-ines.svg" alt=""><div><b>Ines Varga <span>pilot</span></b><small><svg class="i"><use href="#i-lock"/></svg>Face locked, voice Wren</small></div></li>
+            <li><img src="assets/portrait-agnes.svg" alt=""><div><b>Agnes Holm <span>passenger</span></b><small><svg class="i"><use href="#i-lock"/></svg>Face locked, voice Maren</small></div></li>
+            <li><img src="assets/portrait-tomas.svg" alt=""><div><b>Tomas Varga <span>deckhand</span></b><small><svg class="i"><use href="#i-lock"/></svg>Locked 2 min ago, voice Ardal</small></div></li>
+            <li><img src="assets/portrait-okoro.svg" alt=""><div><b>Okoro <span>harbourmaster</span></b><small>Voice only, Bram</small></div></li>
+          </ul>
+        </section>
+        <section class="sec">
+          <h2>Continuity</h2>
+          <ul class="ledger">
+            <li><span>Ines has the 1987 tide table.</span><em>Since 12F</em></li>
+            <li><span>Tomas hasn&rsquo;t seen Agnes yet.</span><em>Through 13A2</em></li>
+            <li><span>The wheelhouse clock stopped at 11:40.</span><em>Since 11C</em></li>
+          </ul>
+        </section>
+      </aside>
+
+      <div class="center">
+        <section class="player" aria-label="Live channel">
+          <div class="print is-printed">
+            <div class="plate pos"><img src="assets/redcoat.svg" alt="Episode 12 on air: Agnes in her red coat at the stern rail, harbour lights in fog"></div>
+            <div class="grain is-running" aria-hidden="true"></div>
+          </div>
+          <div class="shade" aria-hidden="true"></div>
+          <p class="ov tl"><span class="tally is-live" aria-hidden="true"></span>On air <span class="ep">Episode 12: The Tide Table</span></p>
+          <p class="ov tr"><span>1,284 watching</span><span class="cue" title="Episode 13 is loaded and will change over at 00:22:00:00" aria-hidden="true"></span>Episode 13 loaded</p>
+          <p class="subtitle">AGNES: You&rsquo;re early tonight.</p>
+          <div class="scrub-bar" aria-hidden="true"><span class="ahead"></span><span class="played"></span><span class="head"></span></div>
+          <p class="ov bl"><span class="tc" data-timecode="00:14:22:07">00:14:22:07</span> of 00:22:00:00</p>
+          <div class="ov br">
+            <button aria-label="Mute"><svg class="i"><use href="#i-volume"/></svg></button>
+            <button aria-label="Open the channel page"><svg class="i"><use href="#i-share"/></svg></button>
+            <button aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
+          </div>
+        </section>
+        <div class="reels" aria-label="Episodes">
+          <div class="reel"><span class="ic"><svg class="i"><use href="#i-check"/></svg></span><b>Ep 11: Slack Water</b><span>Aired, 22 min</span></div>
+          <div class="reel now"><span class="ic"><svg class="i"><use href="#i-onair"/></svg></span><b>Ep 12: The Tide Table</b><span>On air, 7 min left</span></div>
+          <div class="reel shooting"><span class="ic"><svg class="i"><use href="#i-film"/></svg></span><b>Ep 13: Red Coat</b><span>Shooting, 18 min to go</span></div>
+          <div class="reel"><span class="ic"><svg class="i"><use href="#i-pencil"/></svg></span><b>Ep 14: Fog Signal</b><span>Writing the treatment</span></div>
+        </div>
+
+        <section class="board" id="board" aria-labelledby="board-title">
+          <div class="board-head">
+            <h2 id="board-title">Episode 13 shots<span>6 of 15 printed</span></h2>
+            <div class="seg" data-single><button aria-pressed="true">All</button><button aria-pressed="false">Needs you</button><button aria-pressed="false">No good</button></div>
+          </div>
+          <div class="shots">
+            <div class="shot">
+              <span class="id">13A</span>
+              <div class="print is-printed"><div class="plate pos"><img src="assets/harbour.svg" alt=""></div></div>
+              <p class="desc"><b>EXT. ARDENT HARBOUR &ndash; NIGHT</b><span>Rain. The ferry pulls away from the pier.</span></p>
+              <p class="model">Veo 3.1<small>6 s</small></p>
+              <p class="st"><span class="circled">Take 2<svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M8 20C6 10 20 4 33 4c13 0 23 5 22 13-1 9-14 13-27 13C14 30 4 26 5 18 6 12 14 8 20 7"/></svg></span> printed<small>Motion 0.97</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13A"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+            <div class="shot new">
+              <span class="id">13A2</span>
+              <div class="print is-queued"><span class="stock top"></span><span class="stock bottom"></span></div>
+              <p class="desc"><b>EXT. PIER &ndash; NIGHT<span class="tag-you">From your note</span></b><span>Tomas brings Ines her thermos. &ldquo;Who&rsquo;s the woman in red?&rdquo;</span></p>
+              <p class="model">Kling 3.0<small>7 s, lip sync</small></p>
+              <p class="st">Queued<small>Waits for your approval</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13A2"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+            <div class="shot">
+              <span class="id">13B</span>
+              <div class="print is-printed"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="" style="object-position:66% 45%"></div></div>
+              <p class="desc"><b>INT. WHEELHOUSE &ndash; NIGHT</b><span>Ines at the wheel. One lamp, rain on the glass.</span></p>
+              <p class="model">Kling 3.0<small>5 s</small></p>
+              <p class="st"><span class="circled">Take 1<svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M8 20C6 10 20 4 33 4c13 0 23 5 22 13-1 9-14 13-27 13C14 30 4 26 5 18 6 12 14 8 20 7"/></svg></span> printed<small>Face 0.94</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13B"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+            <div class="shot">
+              <span class="id">13C</span>
+              <div class="print is-developing" style="--p:40" data-live><div class="plate neg" aria-hidden="true"><img src="assets/redcoat.svg" alt=""></div><div class="plate pos"><img src="assets/redcoat.svg" alt=""></div><span class="slit"></span><span class="stock top"></span><span class="stock bottom"></span></div>
+              <p class="desc"><b>INT. PASSENGER DECK &ndash; NIGHT</b><span>The red coat, from behind. Slow orbit.</span></p>
+              <p class="model">Wan 2.7<small>8 s, model switched</small></p>
+              <p class="st warm">Reshooting, take 3<small>Take 2 not billed</small></p>
+              <div class="acts"><button class="btn btn-quiet" aria-label="Retry 13C now">Retry</button></div>
+            </div>
+            <div class="shot">
+              <span class="id">13D</span>
+              <div class="print is-developing" style="--p:64" data-live><div class="plate neg" aria-hidden="true"><img src="assets/wheelhouse.svg" alt="" style="object-position:74% 40%"></div><div class="plate pos"><img src="assets/wheelhouse.svg" alt="" style="object-position:74% 40%"></div><span class="slit"></span><span class="stock top"></span><span class="stock bottom"></span></div>
+              <p class="desc"><b>INT. WHEELHOUSE &ndash; NIGHT</b><span>Ines: &ldquo;We don&rsquo;t carry passengers after eleven.&rdquo;</span></p>
+              <p class="model">Kling 3.0<small>4 s, lip sync</small></p>
+              <p class="st warm">Developing <span class="t-data" data-pct>64%</span><small>About 50 s left</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13D"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+            <div class="shot">
+              <span class="id">13E</span>
+              <div class="print is-queued"><span class="stock top"></span><span class="stock bottom"></span></div>
+              <p class="desc"><b>EXT. STERN DECK &ndash; NIGHT</b><span>Ines and Agnes at the rail. Neither looks at the other.</span></p>
+              <p class="model">Seedance 2.0<small>7 s</small></p>
+              <p class="st">Queued<small>3rd in line</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13E"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+            <div class="shot">
+              <span class="id">13F</span>
+              <div class="print is-queued"><span class="stock top"></span><span class="stock bottom"></span></div>
+              <p class="desc"><b>INSERT &ndash; TIDE TABLE</b><span>14 March 1987, circled in red.</span></p>
+              <p class="model">FLUX.2 + Wan 2.7<small>3 s, still to motion</small></p>
+              <p class="st">Queued<small>4th in line</small></p>
+              <div class="acts"><button class="btn btn-ghost" aria-label="More for 13F"><svg class="i"><use href="#i-dots"/></svg></button></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="director" aria-labelledby="dir-title">
+        <div class="d-head"><h2 id="dir-title">Director</h2><span class="working"><i aria-hidden="true"></i>Reshooting 13C</span></div>
+        <div class="log" role="log" aria-live="polite">
+          <div class="line you">
+            <p class="cuewho">YOU <time>12:02</time></p>
+            <p class="said">Make episode 13 rainier. And give Ines a scene with Tomas before the ferry leaves.</p>
+          </div>
+          <div class="line">
+            <p class="cuewho">DIRECTOR <time>12:03</time></p>
+            <p class="said">Rain is in for every exterior. I wrote 13A2 on the pier: Tomas brings Ines her thermos and asks about the woman in red.</p>
+            <ul class="acts-log" aria-label="What the Director did">
+              <li><svg class="i"><use href="#i-check"/></svg><span>Rewrote 13A and 13E for rain</span></li>
+              <li><svg class="i"><use href="#i-check"/></svg><span>Added 13A2, EXT. PIER &ndash; NIGHT<small>Moves the departure to 13B</small></span></li>
+              <li><svg class="i"><use href="#i-check"/></svg><span>Cast Tomas<small>Face locked from 18 references, voice Ardal</small></span></li>
+              <li class="run"><svg class="i"><use href="#i-retry"/></svg><span>Reshooting 13C on Wan 2.7<small>Take 2 drifted from Agnes (face 0.68). Not billed.</small></span></li>
+            </ul>
+            <div class="ask" role="group" aria-label="Approval needed">
+              <b>Approve 280 more credits for episode 13?</b>
+              <p>Episode 13 goes from 1,840 to 2,120 credits. 13A2 waits until you decide.</p>
+              <div class="row"><button class="btn btn-tungsten">Approve 280 credits</button><button class="btn btn-quiet">Keep the old plan</button></div>
+            </div>
+          </div>
+          <div class="line">
+            <p class="cuewho">DIRECTOR <time>12:09</time></p>
+            <p class="said">I kept your cut on 13B and edited around it. Episode 13 is on track to be ready 18 minutes early.</p>
+          </div>
+        </div>
+        <div class="composer">
+          <label class="vh" for="steer">Tell the Director what to change</label>
+          <textarea id="steer" placeholder="Tell the Director what to change, like &ldquo;Hold on Agnes longer in 13E&rdquo;"></textarea>
+          <div class="row">
+            <button class="mini"><svg class="i"><use href="#i-at"/></svg>Cast</button>
+            <button class="mini"><svg class="i"><use href="#i-film"/></svg>Shot</button>
+            <span class="note">Applies from the next shot.</span>
+            <button class="btn btn-quiet"><svg class="i"><use href="#i-send"/></svg>Send</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="timeline" aria-labelledby="tl-title">
+        <div class="tl-head">
+          <h2 id="tl-title">Episode 13 cut</h2>
+          <span class="tc" data-timecode="00:01:08:12">00:01:08:12</span>
+          <span class="hint">The Director re-cuts unlocked clips as new shots print.</span>
+          <div class="right">
+            <label class="switch"><input type="checkbox" checked><span class="track"></span>Auto-edit</label>
+            <button class="btn btn-ghost btn-sm" aria-label="Zoom out">&minus;</button>
+            <button class="btn btn-ghost btn-sm" aria-label="Zoom in">+</button>
+            <button class="btn btn-quiet btn-sm"><svg class="i"><use href="#i-download"/></svg>Export</button>
+          </div>
+        </div>
+        <div class="tl-body">
+          <div class="tl-labels" aria-hidden="true"><span></span><span>Captions</span><span>Picture</span><span>Dialogue</span><span>Score</span><span>Effects</span></div>
+          <div class="tl-lanes">
+            <div class="ruler"><span style="left:0%">00:00</span><span style="left:16.66%">00:30</span><span style="left:33.33%">01:00</span><span style="left:50%">01:30</span><span style="left:66.66%">02:00</span><span style="left:83.33%">02:30</span></div>
+            <div class="lane">
+              <span class="clip cap" style="left:2%;width:15%">Nobody books the late crossing.</span>
+              <span class="clip cap" style="left:22%;width:14%">Who&rsquo;s the woman in red?</span>
+              <span class="clip cap" style="left:58%;width:17%">We don&rsquo;t carry passengers after eleven.</span>
+            </div>
+            <div class="lane">
+              <span class="clip pic" style="left:0;width:14.6%;background-image:url(assets/harbour.svg)"><b>13A</b></span>
+              <span class="clip pic raw" style="left:14.8%;width:16%"><b>13A2</b></span>
+              <span class="clip pic" style="left:31%;width:13.8%;background-image:url(assets/wheelhouse.svg);background-position:66% 45%"><b>13B</b></span>
+              <span class="clip pic neg" style="left:45%;width:12.6%"><span class="negimg" style="background-image:url(assets/redcoat.svg)"></span><b>13C</b></span>
+              <span class="clip pic neg" style="left:57.8%;width:10.4%"><span class="negimg" style="background-image:url(assets/wheelhouse.svg);background-position:74% 40%"></span><b>13D</b></span>
+              <span class="clip pic raw" style="left:68.4%;width:17%"><b>13E</b></span>
+              <span class="clip pic raw" style="left:85.6%;width:8%"><b>13F</b></span>
+            </div>
+            <div class="lane">
+              <span class="clip wave" style="left:3%;width:13%"></span><span class="clip who" style="left:3%;width:4%">INES</span>
+              <span class="clip wave" style="left:19%;width:10%"></span><span class="clip who" style="left:19%;width:6%">TOMAS</span>
+              <span class="clip wave" style="left:28%;width:5%"></span>
+              <span class="clip wave" style="left:55%;width:12%"></span><span class="clip who" style="left:55%;width:4%">INES</span>
+            </div>
+            <div class="lane"><span class="clip wave score" style="left:0;width:94%"></span></div>
+            <div class="lane">
+              <span class="clip fx" style="left:0;width:30%">Rain on deck</span>
+              <span class="clip fx" style="left:30.6%;width:9%">Foghorn</span>
+              <span class="clip fx" style="left:40.2%;width:46%">Engine hum, wheelhouse</span>
+            </div>
+            <span class="lockbox" style="left:31%;width:13.8%"><span><svg class="i"><use href="#i-lock"/></svg>Your cut</span></span>
+            <span class="pencil" style="left:30.8%"><span>cut on the horn</span></span>
+            <span class="pencil" style="left:55%"><span>J-cut: her line starts under 13C</span></span>
+            <span class="unrendered" style="left:68.4%" aria-hidden="true"></span>
+            <span class="playhead" style="left:38%"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="cutprint.js"></script>
+</body>
+</html>

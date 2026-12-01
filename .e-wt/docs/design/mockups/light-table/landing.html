@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answerprint, the film lab that keeps rolling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Mansalva&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lab.css">
+<style>
+  /* ---------- nav ---------- */
+  .site-nav { position: relative; z-index: 5; display: flex; align-items: center; gap: 28px; padding: 18px var(--gutter); }
+  .site-nav nav { display: flex; gap: 4px; margin-left: 12px; }
+  .site-nav nav a { text-decoration: none; font-size: 14px; font-weight: 550; padding: 8px 10px; border-radius: 3px; }
+  .site-nav nav a:hover { background: rgb(0 0 0 / .06); }
+  .nav-end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: 28px var(--gutter) 80px; --gap: 30px; --strip-h: 214px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 56px; }
+  .hero h1 { grid-column: 1 / -1; grid-row: 1; }
+  .hero h1 .l1, .hero h1 .l2 { display: block; }
+  .hero h1 .l2 { max-width: 9.2em; }
+  /* the strip runs through the headline: an aria-hidden slot between its two lines */
+  .hero h1 .slot { display: block; position: relative; height: var(--strip-h); margin: var(--gap) 0; font-size: 14px; line-height: 20px; letter-spacing: 0; font-stretch: 100%; font-weight: 400; }
+  .hero-strip { position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--gutter) - 188px); right: calc(-1 * var(--gutter) - 48px); }
+  .roll { position: absolute; inset: 0; display: block; transform: rotate(-1.4deg); transform-origin: 50% 50%; }
+  .hero .strip, .hero .cell, .hero .frame { display: block; }
+  .hero .frames, .hero .edgeband, .hero .eb { display: flex; }
+  .n-ng { left: 1110px; top: 204px; }
+  .n-print { left: 1478px; top: 206px; }
+  .loupe { left: 1327px; top: 0; display: block; }
+  .strip.big { --perf: 14px; --rebate: 18px; }
+  .strip.big .frames { gap: 5px; padding: 0 5px; }
+  .strip.big .edgeband { gap: 5px; padding: 4px 5px calc(var(--rebate) + 2px); }
+  .cell { position: relative; flex: none; width: 252px; }
+  .cell .frame { width: 100%; }
+  .edgeband .eb { flex: none; width: 252px; display: flex; justify-content: space-between; padding: 0 4px; opacity: .9; }
+  .edgeband .eb b { font-weight: 650; color: #F6F9F8; }
+  .cell .mk.circle { inset: -16px -18px; }
+  .cell .mk.cross { inset: 6px 10px; }
+  .note { position: absolute; font-size: 26px; white-space: nowrap; z-index: 4; }
+
+  .loupe { position: absolute; width: 178px; height: 178px; border-radius: 50%; z-index: 6; pointer-events: none;
+           box-shadow: 0 18px 30px -10px rgb(0 0 0 / .55), 0 2px 4px rgb(0 0 0 / .35); }
+  .loupe canvas { position: absolute; inset: 9px; width: calc(100% - 18px); height: calc(100% - 18px); border-radius: 50%; }
+  .loupe::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+                   background: conic-gradient(from 210deg, #2b2f31, #0b0c0d 20%, #3d4245 38%, #070808 55%, #2a2e30 75%, #0b0c0d 90%, #2b2f31); }
+  .loupe::after { content: ""; position: absolute; inset: 9px; border-radius: 50%;
+                  background: radial-gradient(70% 55% at 32% 22%, rgb(255 255 255 / .28), rgb(255 255 255 / 0) 60%);
+                  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25), inset 0 0 18px rgb(0 0 0 / .55); }
+  .loupe .mag { position: absolute; right: -4px; bottom: 14px; z-index: 2; background: var(--leader); color: var(--opal); font-size: 10px; font-stretch: 62%; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 2px; }
+
+  .hero-aside { grid-column: 2; grid-row: 1; margin-top: calc(var(--dxl) * .9 + var(--strip-h) + var(--gap) * 2 + 6px); position: relative; z-index: 2; }
+  .hero-aside p { margin: 0 0 20px; font-size: 17px; line-height: 25px; }
+  .pitch { display: grid; gap: 8px; }
+  .pitch label { font-size: 12px; font-stretch: 88%; font-weight: 600; color: var(--fog); }
+  .pitch .field { display: flex; background: #fff; box-shadow: inset 0 0 0 1px var(--rule-2), 0 1px 0 rgb(0 0 0 / .04); border-radius: 3px; }
+  .pitch textarea { flex: 1; border: 0; background: transparent; resize: none; padding: 11px 12px; font-size: 15px; line-height: 21px; min-height: 66px; outline: none; }
+  .pitch .field:focus-within { box-shadow: inset 0 0 0 2px var(--pencil); }
+  .pitch-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .pitch-row .t-meta { max-width: 26ch; }
+  .onair { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 13px; font-weight: 550; text-decoration: none; }
+  .onair span.u { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- section A: camera report ---------- */
+  .sec { padding: 96px var(--gutter); position: relative; }
+  .sec-a { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+  .sec-a .d-l { max-width: 12em; }
+  .sec-a .t-lede { margin: 22px 0 30px; }
+  .does { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 46ch; }
+  .does li { display: grid; grid-template-columns: 104px 1fr; gap: 12px; font-size: 15px; line-height: 21px; }
+  .does li b { font-stretch: 112%; font-weight: 750; }
+
+  .report { padding: 26px 28px 22px; transform: rotate(.5deg); position: relative; }
+  .report-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 2px solid var(--leader); padding-bottom: 10px; }
+  .report-head .t-title { font-stretch: 125%; font-weight: 800; letter-spacing: -.01em; }
+  .fields { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule-2); }
+  .fields div { padding: 7px 10px 8px 0; }
+  .fields div + div { padding-left: 10px; border-left: 1px solid var(--rule); }
+  .fields dt { font-size: 10.5px; font-stretch: 75%; font-weight: 650; color: var(--fog); }
+  .fields dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; }
+  table.cr { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; line-height: 18px; }
+  .cr th { text-align: left; font-size: 10.5px; font-stretch: 75%; font-weight: 650; color: var(--fog); padding: 8px 8px 6px 0; border-bottom: 1px solid var(--rule-2); }
+  .cr td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .cr td.shot { font-weight: 700; font-stretch: 112%; white-space: nowrap; }
+  .cr td.desc { max-width: 30ch; }
+  .takes { display: flex; gap: 10px; }
+  .tk { position: relative; width: 22px; height: 22px; display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tk .mk { inset: -5px; }
+  .cr td.model { font-stretch: 88%; white-space: nowrap; color: var(--fog); font-weight: 550; }
+  .cr td.notes .hand { font-size: 19px; }
+  .cr .state { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-stretch: 88%; font-weight: 600; color: var(--grease); }
+  .report-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; font-size: 12px; }
+  .report-foot b { font-weight: 700; }
+  .a-right { display: grid; gap: 34px; }
+  .selects { margin: 0 8px 0 40px; position: relative; transform: rotate(-.8deg); }
+  .selects .frames { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .selects .frame { width: 100%; }
+  .selects .edgeband { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 4px 5px; }
+  .selects figcaption { margin-top: 10px; }
+  .sel-tape { position: absolute; left: -26px; top: -14px; font-size: 20px; transform: rotate(-4deg); }
+
+  /* ---------- section B: live ---------- */
+  .sec-b { padding-top: 40px; }
+  .b-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: end; }
+  .b-head .d-l { max-width: 13em; }
+  .b-head .t-lede { margin: 0; }
+  .b-body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 56px; margin-top: 48px; align-items: center; }
+  .screen { position: relative; background: var(--leader); padding: 14px; border-radius: 4px; box-shadow: 0 30px 50px -30px rgb(0 0 0 / .7); }
+  .screen .frame { width: 100%; border-radius: 1px; }
+  .screen .sub { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; color: #fff; font-size: clamp(13px, 1.4vw, 20px); font-weight: 550; text-shadow: 0 1px 3px #000; }
+  .screen .badge { position: absolute; top: 26px; left: 26px; display: flex; gap: 8px; align-items: center; background: rgb(0 0 0 / .72); color: #fff; padding: 5px 9px; border-radius: 3px; font-size: 12px; font-weight: 650; }
+  .screen .watch { position: absolute; top: 26px; right: 26px; background: rgb(0 0 0 / .72); color: #fff; padding: 5px 9px; border-radius: 3px; font-size: 12px; font-weight: 550; }
+  .screen .bar { display: flex; justify-content: space-between; color: var(--opal); padding: 10px 2px 0; font-size: 12px; }
+  .screen .bar .tc { font-stretch: 75%; font-weight: 650; letter-spacing: .04em; }
+  .reel { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .reel li { display: grid; grid-template-columns: 76px 1fr; gap: 16px; align-items: center; padding: 10px 0; }
+  .reel b { display: block; font-size: 15px; line-height: 20px; font-weight: 700; }
+  .reel li > span:last-child > span { display: block; font-size: 13px; line-height: 18px; color: var(--fog); }
+  .reel .can { position: relative; display: block; width: 68px; aspect-ratio: 1; border-radius: 50%;
+               background: radial-gradient(circle at 50% 50%, #c7cdcc 0 8%, #8d9594 9% 11%, #d9dedd 12% 40%, #a3abaa 41% 43%, #e3e7e6 44% 78%, #7e8786 79% 82%, #c9cfce 83% 100%);
+               box-shadow: 0 6px 10px -6px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(0 0 0 / .2); }
+  .reel .can .tape { position: absolute; left: 10%; right: 10%; top: 34%; padding: 2px 2px 1px; text-align: center; font-size: 17px; }
+  .reel li.on .can { box-shadow: 0 0 0 3px var(--opal), 0 0 0 5px var(--grease), 0 6px 10px -6px rgb(0 0 0 / .5); }
+  .reel li.on b { color: var(--grease); }
+
+  /* ---------- section C: rate card ---------- */
+  .sec-c { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
+  .sec-c .t-lede { margin: 22px 0 28px; }
+  .plans { display: grid; gap: 10px; max-width: 44ch; }
+  .plans div { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .plans b { font-weight: 700; }
+  .rate { padding: 24px 28px 18px; transform: rotate(-.35deg); }
+  .rate table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 19px; }
+  .rate caption { text-align: left; padding-bottom: 12px; border-bottom: 2px solid var(--leader); }
+  .rate caption .t-title { font-stretch: 125%; font-weight: 800; }
+  .rate th { text-align: left; font-size: 10.5px; font-stretch: 75%; font-weight: 650; color: var(--fog); padding: 10px 10px 6px 0; border-bottom: 1px solid var(--rule-2); }
+  .rate td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .rate td:first-child { font-weight: 700; white-space: nowrap; }
+  .rate td:last-child { text-align: right; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rate th:last-child { text-align: right; }
+  .rate tr.zero td { color: var(--grease); }
+  .rate .foot { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; font-size: 12px; color: var(--fog); }
+
+  .closing { padding: 72px var(--gutter) 72px; display: flex; align-items: end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+  .closing .d-l { max-width: 14em; }
+  footer { padding: 28px var(--gutter) 40px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; font-size: 13px; color: var(--fog); border-top: 1px solid var(--rule); }
+  footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1180px) {
+    .site-nav nav { display: none; }
+    .hero-grid { grid-template-columns: minmax(0, 1fr); }
+    .hero-aside { grid-column: 1; grid-row: 2; margin-top: 30px; max-width: 560px; }
+    .hero h1 .l2 { max-width: none; }
+    .sec-a, .sec-c, .b-head, .b-body { grid-template-columns: 1fr; gap: 32px; }
+  }
+  @media (max-width: 720px) {
+    .site-nav { padding: 12px var(--gutter); gap: 12px; }
+    .site-nav .btn-quiet { display: none; }
+    .brand-word { font-size: 17px; }
+    .hero { --strip-h: 150px; --gap: 22px; padding-top: 18px; padding-bottom: 48px; }
+    .hero-strip { left: calc(-1 * var(--gutter) - 236px); right: calc(-1 * var(--gutter) - 24px); }
+    .roll { transform: rotate(-2.2deg); }
+    .n-ng, .n-print, .loupe { display: none !important; }
+    .strip.big { --perf: 10px; --rebate: 13px; }
+    .cell, .edgeband .eb { width: 178px; }
+    .note { font-size: 20px; }
+    .loupe { width: 112px; height: 112px; }
+    .loupe .mag { display: none; }
+    .sec { padding: 64px var(--gutter); }
+    .fields { grid-template-columns: repeat(2, 1fr); }
+    .fields div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .report, .rate { padding: 18px 14px 14px; transform: none; margin: 0 -6px; }
+    table.cr thead { display: none; }
+    table.cr tr { display: grid; grid-template-columns: 44px 1fr; gap: 2px 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    table.cr td { border: 0; padding: 0; }
+    table.cr td.shot { grid-row: span 4; }
+    .selects { margin: 0; }
+    .sel-tape { left: -4px; }
+    .does li { grid-template-columns: 96px 1fr; }
+    .rate td:nth-child(2) { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<a class="sr" href="#main">Skip to content</a>
+<header class="site-nav">
+  <a class="brand" href="landing.html" aria-label="Answerprint home">
+    <svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true">
+      <rect x="7" y="7" width="20" height="14" rx="1.6" fill="#000"/>
+      <g fill="#F6F9F8"><rect x="9" y="8.2" width="2.2" height="1.6" rx=".4"/><rect x="13.4" y="8.2" width="2.2" height="1.6" rx=".4"/><rect x="17.8" y="8.2" width="2.2" height="1.6" rx=".4"/><rect x="22.2" y="8.2" width="2.2" height="1.6" rx=".4"/>
+      <rect x="9" y="18.2" width="2.2" height="1.6" rx=".4"/><rect x="13.4" y="18.2" width="2.2" height="1.6" rx=".4"/><rect x="17.8" y="18.2" width="2.2" height="1.6" rx=".4"/><rect x="22.2" y="18.2" width="2.2" height="1.6" rx=".4"/></g>
+      <path d="M18 2.6C27.5 2 33 7.4 32.2 14.2 31.4 21.6 24 26.2 15.6 25.6 7 25 1.8 19.6 2.3 13 2.9 6.6 9.6 2.6 20.6 3.9" fill="none" stroke="#C8141C" stroke-width="2.1" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-word">Answerprint</span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="director.html">Director</a><a href="create-video.html">Studio tools</a><a href="#live">Live channels</a><a href="#rates">Rate card</a><a href="#">Explore</a>
+  </nav>
+  <div class="nav-end">
+    <a class="btn btn-quiet" href="#">Sign in</a>
+    <a class="btn btn-roll" href="director.html"><span class="tally" aria-hidden="true"></span>Start a film</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero table-glow" aria-labelledby="hero-h">
+  <div class="hero-grid">
+  <h1 id="hero-h" class="d-xl"><span class="l1">Pitch one line.</span> <span class="slot" aria-hidden="true"><span class="hero-strip" id="heroStrip"><span class="roll" id="roll">
+      <span class="strip both big">
+        <span class="frames">
+          <span class="cell"><span class="frame"><canvas data-scene="ferryNight" data-seed="4" data-res="3"></canvas></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="corridor" data-seed="2" data-res="3"></canvas></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="barLounge" data-seed="7" data-res="3"></canvas></span><span class="mk circle" data-mark="circle" data-seed="5" data-delay="0.55" id="m1"></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="carDeck" data-seed="3" data-res="3"></canvas></span></span>
+          <span class="cell"><span class="frame ng"><canvas data-scene="stairwell" data-seed="6" data-res="3"></canvas></span><span class="mk cross" data-mark="cross" data-seed="2" data-delay="1.25" id="m2"></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="profileCU" data-seed="9" data-res="3"></canvas></span><span class="mk circle" data-mark="circle" data-seed="11" data-delay="1.9" id="m3"></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="portholeOTS" data-seed="5" data-res="3"></canvas></span></span>
+          <span class="cell"><span class="frame"><canvas data-scene="dawnHarbor" data-seed="8" data-res="3"></canvas></span></span>
+        </span>
+        <span class="edgeband edge">
+          <span class="eb"><b>Answerprint 5219</b><span>&#9666; 14 3.1A</span></span>
+          <span class="eb"><span>NF 14</span><span>&#9666; 3.2A</span></span>
+          <span class="eb"><b>Kling 3.0</b><span>&#9666; 3.3A tk 2</span></span>
+          <span class="eb"><span>NF 14</span><span>&#9666; 3.4A</span></span>
+          <span class="eb"><b>Seedance 2.0</b><span>&#9666; 3.5A tk 1</span></span>
+          <span class="eb"><span>NF 14</span><span>&#9666; 3.6A tk 3</span></span>
+          <span class="eb"><b>Veo 3.1</b><span>&#9666; 3.7A</span></span>
+          <span class="eb"><span>NF 14</span><span>&#9666; 3.8A</span></span>
+        </span>
+      </span>
+      <span class="note hand n-ng" data-after="m2">NG eyeline, reshoot</span>
+      <span class="note hand n-print" data-after="m3">print</span>
+      <span class="loupe" id="loupe"><canvas></canvas></span>
+    </span></span></span> <span class="l2">Get a film that keeps rolling.</span></h1>
+  <p class="sr">Below the first line, a strip of eight frames from Night Ferry, episode 14. The Director has circled two takes to print and crossed out one for a bad eyeline.</p>
+
+  <div class="hero-aside">
+    <p>The Director writes it, casts it and shoots every shot. It checks each take, throws out the bad ones and cuts the rest together. Then it starts the next episode. Step in at any frame.</p>
+    <form class="pitch" onsubmit="return false">
+      <label for="logline">Your logline</label>
+      <div class="field"><textarea id="logline" rows="2">A purser on the night ferry keeps a ledger of everyone's secrets.</textarea></div>
+      <div class="pitch-row">
+        <button class="btn btn-roll" type="submit"><span class="tally" aria-hidden="true"></span>Start a film</button>
+        <span class="t-meta">Free to start with 300 credits a month. No card needed.</span>
+      </div>
+    </form>
+    <a class="onair" href="#live"><span class="dot live" aria-hidden="true"></span><span>Night Ferry, episode 14 is on air. <span class="u">Watch live</span></span></a>
+  </div>
+  </div>
+</section>
+
+<section class="sec sec-a" aria-labelledby="qa-h">
+  <div>
+    <h2 id="qa-h" class="d-l">Every take is checked before you see it.</h2>
+    <p class="t-lede">The Director scores each take for faces, hands, eyelines, lip sync and how well it matches the shot list. It circles the keepers, crosses out the rest with a reason and reshoots them on another model. You never pay for a crossed-out take.</p>
+    <ul class="does">
+      <li><b>Writes</b><span>The story bible, the episode and a shot list with timings.</span></li>
+      <li><b>Casts</b><span>Characters with a locked face and voice that hold for every episode.</span></li>
+      <li><b>Shoots</b><span>Each shot on the model that suits it: dialogue, action, effects or 4K.</span></li>
+      <li><b>Checks</b><span>Every take, and reshoots the ones that fail.</span></li>
+      <li><b>Cuts</b><span>Picture, dialogue, music and effects on a timeline you can change.</span></li>
+      <li><b>Continues</b><span>The next episode, from where the story stands.</span></li>
+    </ul>
+  </div>
+
+  <div class="a-right">
+  <div class="report paper sheet" role="group" aria-labelledby="cr-h">
+    <div class="report-head">
+      <h3 id="cr-h" class="t-title">Camera report</h3>
+      <span class="t-meta">Filled in by the Director at 02:14</span>
+    </div>
+    <dl class="fields">
+      <div><dt>Production</dt><dd>Night Ferry</dd></div>
+      <div><dt>Episode</dt><dd>14, The ledger</dd></div>
+      <div><dt>Scene</dt><dd>3, car deck</dd></div>
+      <div><dt>Roll</dt><dd class="num">A-118</dd></div>
+    </dl>
+    <table class="cr">
+      <thead><tr><th>Shot</th><th>What happens</th><th>Takes</th><th>Model</th><th>Director's note</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="shot">3.1</td>
+          <td class="desc">Wide. Ines walks the car deck with a torch under sodium light.</td>
+          <td><div class="takes" aria-label="Take 1 rejected, take 2 printed">
+            <span class="tk">1<span class="mk" data-mark="strike" data-seed="3"></span></span>
+            <span class="tk">2<span class="mk" data-mark="circle" data-seed="8"></span></span></div></td>
+          <td class="model">Kling 3.0</td>
+          <td class="notes"><span class="hand">1: torch flickers</span></td>
+        </tr>
+        <tr>
+          <td class="shot">3.2</td>
+          <td class="desc">Ines finds a ledger page taped inside a wheel arch.</td>
+          <td><div class="takes" aria-label="Takes 1 and 2 rejected, take 3 printed">
+            <span class="tk">1<span class="mk" data-mark="strike" data-seed="5"></span></span>
+            <span class="tk">2<span class="mk" data-mark="strike" data-seed="6"></span></span>
+            <span class="tk">3<span class="mk" data-mark="circle" data-seed="2"></span></span></div></td>
+          <td class="model">Veo 3.1</td>
+          <td class="notes"><span class="hand">1: hand morph. 2: eyeline</span></td>
+        </tr>
+        <tr>
+          <td class="shot">3.3</td>
+          <td class="desc">Close. Teodor waits in the stairwell under the red lamp.</td>
+          <td><div class="takes" aria-label="Take 1 printed">
+            <span class="tk">1<span class="mk" data-mark="circle" data-seed="4"></span></span></div></td>
+          <td class="model">Seedance 2.0</td>
+          <td class="notes"></td>
+        </tr>
+        <tr>
+          <td class="shot">3.4</td>
+          <td class="desc">Insert. The ledger line: Maren H., paid 9 Nov.</td>
+          <td><div class="takes" aria-label="Take 1 printed, take 2 rejected">
+            <span class="tk">1<span class="mk" data-mark="circle" data-seed="9"></span></span>
+            <span class="tk">2<span class="mk" data-mark="strike" data-seed="1"></span></span></div></td>
+          <td class="model">Image + push in</td>
+          <td class="notes"><span class="hand">2: text unreadable</span></td>
+        </tr>
+        <tr>
+          <td class="shot">3.5</td>
+          <td class="desc">Two-shot at the rail in fog. Ines and Teodor talk.</td>
+          <td><div class="takes"><span class="tk">1</span><span class="tk">2</span></div></td>
+          <td class="model">Kling 3.0 + lip sync</td>
+          <td class="notes"><span class="state"><span class="dot live" aria-hidden="true"></span>Developing, 62%</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="report-foot"><span><b class="num">9</b> takes shot, <b class="num">4</b> printed, <b class="num">5</b> reshot</span><span>Charged for printed takes only: <b class="num">212 credits</b></span></div>
+  </div>
+  <figure class="selects">
+    <div class="strip">
+      <div class="frames">
+        <div class="frame"><canvas data-scene="carDeck" data-seed="11"></canvas></div>
+        <div class="frame"><canvas data-scene="carDeck" data-seed="14" data-zoom="1.75"></canvas></div>
+        <div class="frame"><canvas data-scene="stairwell" data-seed="4"></canvas></div>
+        <div class="frame"><canvas data-scene="ledgerInsert" data-seed="6"></canvas></div>
+      </div>
+      <div class="edgeband edge" aria-hidden="true"><span>3.1 tk 2</span><span>3.2 tk 3</span><span>3.3 tk 1</span><span>3.4 tk 1</span></div>
+    </div>
+    <span class="tape hand sel-tape" aria-hidden="true">selects, sc 3</span>
+    <figcaption class="t-meta">The four printed takes, already cut into scene 3.</figcaption>
+  </figure>
+  </div>
+</section>
+
+<section class="sec sec-b" id="live" aria-labelledby="live-h">
+  <div class="b-head">
+    <h2 id="live-h" class="d-l">Leave it running and it becomes a channel.</h2>
+    <p class="t-lede">With Live on, the Director cuts about 20 minutes ahead of air, so the next episode is ready before this one ends. Viewers can vote on what happens next. You can rewrite a scene or hold an episode at any time.</p>
+  </div>
+  <div class="b-body">
+    <div class="screen">
+      <div class="frame"><canvas data-scene="barLounge" data-seed="12" data-res="2"></canvas></div>
+      <div class="badge"><span class="dot live" aria-hidden="true"></span>On air</div>
+      <div class="watch num">3,214 watching</div>
+      <div class="sub">You kept the ledger. So keep this.</div>
+      <div class="bar"><span>Night Ferry, episode 14: The ledger</span><span class="tc num">00:12:41:08</span></div>
+    </div>
+    <ol class="reel" aria-label="Episode schedule for Night Ferry">
+      <li><span class="can" aria-hidden="true"><span class="tape hand">13</span></span><span><b>Episode 13</b><span>Aired last night. 18,420 views</span></span></li>
+      <li class="on"><span class="can" aria-hidden="true"><span class="tape hand">14</span></span><span><b>Episode 14, on air</b><span>12 of 24 minutes played</span></span></li>
+      <li><span class="can" aria-hidden="true"><span class="tape hand">15</span></span><span><b>Episode 15, scoring</b><span>Picture locked. Ready in 9 minutes</span></span></li>
+      <li><span class="can" aria-hidden="true"><span class="tape hand">16</span></span><span><b>Episode 16, writing</b><span>Shot list 41% done. Viewers chose the storm</span></span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec sec-c" id="rates" aria-labelledby="rate-h">
+  <div>
+    <h2 id="rate-h" class="d-l">Every price is printed on the button.</h2>
+    <p class="t-lede">You see the cost before you shoot, and the Director stays inside the budget you set for each episode. Credits you don't use roll over for 12 months.</p>
+    <div class="plans">
+      <div><b>Free</b><span class="num">300 credits a month</span></div>
+      <div><b>Studio, $29 a month</b><span class="num">3,000 credits</span></div>
+      <div><b>Production, $99 a month</b><span class="num">12,000 credits and Live</span></div>
+    </div>
+  </div>
+  <div class="rate paper sheet">
+    <table>
+      <caption><span class="t-title">Rate card</span></caption>
+      <thead><tr><th scope="col">Work</th><th scope="col">What you get</th><th scope="col">Credits</th></tr></thead>
+      <tbody>
+        <tr><td>Still</td><td>One 2K image on any of 24 image models</td><td>from 2</td></tr>
+        <tr><td>Shot</td><td>5 seconds of 1080p video on any of 17 video models</td><td>from 12</td></tr>
+        <tr><td>Camera move</td><td>62 moves, from a slow push in to a whip pan</td><td>included</td></tr>
+        <tr><td>Effect</td><td>48 effects, including time freeze, weather and set extension</td><td>from 8</td></tr>
+        <tr><td>Character</td><td>A locked face and voice from 6 photos and a 30-second sample</td><td>40 once</td></tr>
+        <tr><td>Lip sync</td><td>A character speaks your line</td><td>6 per 5 s</td></tr>
+        <tr><td>Upscale</td><td>Video to 4K or 48 fps</td><td>4 per 5 s</td></tr>
+        <tr><td>Edit</td><td>Inpaint, relight, restyle or extend a shot</td><td>from 2</td></tr>
+        <tr><td>Storyboard</td><td>8 consistent frames from one scene</td><td>8</td></tr>
+        <tr><td>Episode</td><td>10 minutes, written, shot, checked and cut, with a cap you set</td><td>about 900</td></tr>
+        <tr class="zero"><td>Crossed-out take</td><td>Any take that fails the Director's check</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <div class="foot"><span>Prices as of 28 November 2026</span><span>Same credits in the app, the API and MCP</span></div>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="close-h">
+  <h2 id="close-h" class="d-l">Bring one line. Leave with a series.</h2>
+  <a class="btn btn-roll" href="director.html" style="min-height:48px;padding:0 22px;font-size:15px"><span class="tally" aria-hidden="true"></span>Start a film</a>
+</section>
+</main>
+
+<footer>
+  <span>Answerprint. Every frame carries C2PA provenance. Characters are synthetic or consented.</span>
+  <nav aria-label="Footer"><a href="#">Explore</a><a href="#">Templates</a><a href="#">Characters</a><a href="#">API and MCP</a><a href="#">Consent and safety</a><a href="#">Status</a></nav>
+</footer>
+
+<script src="frames.js"></script>
+<script src="marks.js"></script>
+<script>
+(function () {
+  const ready = () => {
+    Frames.paintAll();
+    Marks.drawAll();
+    setupLoupe();
+  };
+  // the loupe: magnifies whichever frame of the strip sits under it
+  function setupLoupe() {
+    const loupe = document.getElementById('loupe'); const roll = document.getElementById('roll');
+    if (!loupe || !roll || getComputedStyle(loupe).display === 'none') return;
+    const view = loupe.querySelector('canvas');
+    const MAG = 2.4;
+    let geo = [];
+    function measure() { // frame boxes in the strip's own (unrotated) coordinates
+      const t = roll.style.transform; roll.style.transform = 'none';
+      const R = roll.getBoundingClientRect();
+      geo = [...roll.querySelectorAll('.cell')].map(cell => {
+        const f = cell.querySelector('.frame'); const b = f.getBoundingClientRect();
+        return { cv: f.querySelector('canvas'), x: b.left - R.left, y: b.top - R.top, w: b.width, h: b.height, ng: f.classList.contains('ng') };
+      });
+      roll.style.transform = t;
+    }
+    function drawAt(lx, ly) {
+      const size = loupe.offsetWidth - 18; const dpr = 2;
+      view.width = size * dpr; view.height = size * dpr;
+      const c = view.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, view.width, view.height);
+      c.scale(dpr, dpr);
+      geo.forEach(g => {
+        const ox = (g.x - lx) * MAG + size / 2, oy = (g.y - ly) * MAG + size / 2;
+        if (ox > size || oy > size || ox + g.w * MAG < 0 || oy + g.h * MAG < 0) return;
+        c.save(); if (g.ng) c.filter = 'saturate(.35) brightness(.7)';
+        c.drawImage(g.cv, ox, oy, g.w * MAG, g.h * MAG); c.restore();
+      });
+    }
+    function place(lx, ly) {
+      loupe.style.left = (lx - loupe.offsetWidth / 2) + 'px';
+      loupe.style.top = (ly - loupe.offsetHeight / 2) + 'px';
+      drawAt(lx, ly);
+    }
+    measure();
+    const home = () => { const g = geo[5]; place(g.x + g.w * 0.45, g.y + g.h * 0.47); };
+    home();
+    document.getElementById('heroStrip').closest('.slot').parentElement.parentElement.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const r = roll.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const a = 1.4 * Math.PI / 180; // undo the strip's rotation
+      const dx = e.clientX - cx, dy = e.clientY - cy;
+      const x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);
+      const ly = y + roll.offsetHeight / 2;
+      if (ly < -60 || ly > roll.offsetHeight + 60) return;
+      place(x + roll.offsetWidth / 2, Math.max(70, Math.min(roll.offsetHeight - 70, ly)));
+    });
+    window.addEventListener('resize', () => { measure(); home(); });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready); else window.addEventListener('load', ready);
+})();
+</script>
+</body>
+</html>

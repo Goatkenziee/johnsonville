@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video: The Ardent Crossing, Cutprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cutprint.css">
+<style>
+  html, body { height: 100%; }
+  body { font-size: 14px; overflow: hidden; }
+  .shell { display: grid; grid-template-columns: 232px 400px minmax(0, 1fr); height: 100vh; }
+
+  /* ---------------------------------------------------------------- sidebar */
+  .sidebar { display: flex; flex-direction: column; padding: 16px 12px 14px; border-right: 1px solid var(--rule); overflow-y: auto; }
+  .sidebar .brand { padding: 4px 8px 0; }
+  .newbtn { margin: 18px 4px 14px; justify-content: flex-start; width: calc(100% - 8px); }
+  .newbtn .kbd { margin-left: auto; }
+  .nav-group + .nav-group { margin-top: 18px; }
+  .nav-group h2 { padding: 0 10px 6px; font-size: 12px; font-weight: 560; color: var(--screen-faint); }
+  .nav a {
+    position: relative; display: flex; align-items: center; gap: 11px;
+    height: 34px; padding: 0 10px; border-radius: 3px;
+    text-decoration: none; color: var(--screen-dim); font-size: 13.5px; font-weight: 520;
+  }
+  .nav a .i { width: 18px; height: 18px; }
+  .nav a:hover { background: var(--booth-2); color: var(--screen); }
+  .nav a[aria-current="page"] { color: var(--screen); background: var(--booth); }
+  .nav a[aria-current="page"]::before {
+    content: ""; position: absolute; left: -12px; top: 9px; width: 4px; height: 16px; border-radius: 0 2px 2px 0; background: var(--daylight);
+  }
+  .nav .count { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--screen-faint); }
+  .side-foot { margin-top: auto; padding-top: 16px; display: grid; gap: 12px; }
+  .me { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 3px; text-decoration: none; }
+  .me:hover { background: var(--booth-2); }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: url(assets/portrait-ines.svg) center/cover; flex: none; }
+  .me b { display: block; font-size: 13px; font-weight: 600; }
+  .me span { font-size: 12px; color: var(--screen-faint); }
+
+  /* ---------------------------------------------------------------- shot setup */
+  .setup { background: var(--booth); display: flex; flex-direction: column; min-height: 0; }
+  .setup-head { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 20px; border-bottom: 1px solid var(--rule); flex: none; }
+  .setup-head h1 { font-size: 22px; font-stretch: 112%; font-weight: 760; letter-spacing: -0.02em; }
+  .tabs { display: flex; gap: 2px; }
+  .tabs button { height: 30px; padding: 0 10px; border: 0; border-radius: 3px; background: none; color: var(--screen-faint); font-size: 13px; font-weight: 560; }
+  .tabs button[aria-selected="true"] { color: var(--screen); background: var(--booth-3); }
+  .tabs button:hover { color: var(--screen); }
+  .setup-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 20px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; align-content: start; }
+  .field > .lbl { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 12.5px; font-weight: 600; color: var(--screen); }
+  .field > .lbl span { font-weight: 450; color: var(--screen-faint); font-size: 12px; }
+  .field > .lbl a { font-weight: 560; font-size: 12.5px; color: var(--daylight); text-decoration: none; }
+  .modelrow { display: flex; align-items: center; gap: 12px; }
+  .modelrow .cap { font-size: 12px; color: var(--screen-faint); line-height: 1.35; }
+  .lens { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8fb6ff 0 18%, #1b2433 19% 46%, #000 47% 60%, #3a342e 61% 100%); flex: none; }
+
+  .script {
+    background: var(--masking); border: 1px solid var(--edge); border-radius: 3px;
+    padding: 11px 14px 10px; min-height: 112px;
+    font-family: var(--font-script); font-size: 14px; line-height: 1.5; color: var(--screen);
+  }
+  .script:focus-within { border-color: var(--daylight); }
+  .script .text { outline: none; }
+  .castchip {
+    display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 2px; margin-right: 2px;
+    border-radius: 999px; background: var(--daylight-soft); color: var(--daylight);
+    font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; vertical-align: 1px;
+  }
+  .castchip i { width: 18px; height: 18px; border-radius: 50%; background: url(assets/portrait-ines.svg) center/cover; }
+  .script-foot { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-family: var(--font-ui); }
+  .script-foot .count { margin-left: auto; font-size: 12px; color: var(--screen-faint); }
+  .mini { height: 26px; padding: 0 9px; border-radius: 3px; border: 1px solid var(--rule-strong); background: none; color: var(--screen-dim); font-size: 12px; font-weight: 560; display: inline-flex; align-items: center; gap: 5px; }
+  .mini .i { width: 14px; height: 14px; }
+  .mini:hover { color: var(--screen); border-color: var(--screen-faint); }
+  .mini b { color: var(--screen); font-weight: 600; }
+
+  .frames { display: grid; grid-template-columns: 1fr 36px 1fr; align-items: center; }
+  .slot { position: relative; aspect-ratio: 2.39 / 1; border-radius: 2px; overflow: hidden; }
+  .slot img { width: 100%; height: 100%; object-fit: cover; }
+  .slot .tag { position: absolute; left: 6px; bottom: 6px; height: 20px; padding: 0 6px; border-radius: 2px; background: rgba(0,0,0,.72); font-size: 11.5px; font-weight: 600; display: flex; align-items: center; }
+  .slot.empty { display: grid; place-items: center; text-align: center; background: var(--masking); border: 1px dashed var(--edge); color: var(--screen-dim); font-size: 12px; line-height: 1.3; cursor: pointer; }
+  .slot.empty b { display: flex; align-items: center; gap: 4px; justify-content: center; color: var(--screen); font-weight: 600; font-size: 12.5px; }
+  .slot.empty .i { width: 14px; height: 14px; }
+  .slot.empty:hover { border-color: var(--screen-faint); }
+  .join { display: grid; justify-items: center; gap: 2px; color: var(--screen-faint); font-size: 11.5px; }
+  .join::before { content: ""; width: 100%; height: 1px; background: var(--edge); }
+
+  .moves { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
+  .move { flex: none; width: 86px; padding: 0; border: 0; background: none; text-align: left; color: var(--screen-dim); }
+  .move .pic { display: block; position: relative; height: 48px; overflow: hidden; border-radius: 2px; background: #000; }
+  .move .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .move .move-name { display: block; margin-top: 6px; font-size: 12px; font-weight: 560; }
+  .move:hover { color: var(--screen); }
+  .move[aria-checked="true"] { color: var(--daylight); }
+  .move[aria-checked="true"] .pic { box-shadow: 0 0 0 2px var(--daylight); }
+  .move .pic::after { content: ""; position: absolute; inset: 8px 10px; border: 1px solid rgba(243,238,230,.28); border-radius: 1px; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .move:hover .pic img, .move:focus-visible .pic img, .move[aria-checked="true"] .pic img { animation: var(--mv) 2.4s var(--ease-standard) infinite alternate; }
+  }
+  @keyframes push { from { transform: scale(1); } to { transform: scale(1.32); } }
+  @keyframes pull { from { transform: scale(1.32); } to { transform: scale(1); } }
+  @keyframes orbit { from { transform: scale(1.2) translateX(7%); } to { transform: scale(1.2) translateX(-7%); } }
+  @keyframes crane { from { transform: scale(1.25) translateY(9%); } to { transform: scale(1.25) translateY(-8%); } }
+  @keyframes whip { 0%, 40% { transform: scale(1.15) translateX(9%); filter: blur(0); } 55% { filter: blur(5px); } 70%, 100% { transform: scale(1.15) translateX(-9%); filter: blur(0); } }
+  @keyframes vertigo { from { transform: scale(1); } to { transform: scale(1.5); } }
+  @keyframes handheld { 0% { transform: scale(1.12) translate(0,0) rotate(0); } 25% { transform: scale(1.12) translate(-1.4%, 1%) rotate(-.7deg); } 50% { transform: scale(1.12) translate(1%, -.8%) rotate(.5deg); } 75% { transform: scale(1.12) translate(-.6%, -1.1%) rotate(-.3deg); } 100% { transform: scale(1.12) translate(1.1%, .6%) rotate(.6deg); } }
+
+  .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; }
+  .settings .seg { width: 100%; }
+  .settings .seg button { flex: 1; min-width: 0; padding: 0 4px; }
+  .ar { display: inline-block; border: 1.5px solid currentColor; border-radius: 1px; }
+  .soundrow { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 0; border-top: 1px solid var(--rule); font-size: 13px; }
+  .soundrow small { display: block; color: var(--screen-faint); font-size: 12px; }
+  .setup-foot { flex: none; padding: 12px 20px 14px; border-top: 1px solid var(--rule); background: var(--booth); }
+  .setup-foot p { margin-top: 9px; font-size: 12px; color: var(--screen-faint); display: flex; justify-content: space-between; }
+  .chips-m { display: none; }
+
+  /* ---------------------------------------------------------------- stage */
+  .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .topbar { height: 60px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .topbar > * { flex: none; }
+  .project { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 4px; border: 0; border-radius: 3px; background: none; font-size: 13.5px; font-weight: 600; }
+  .project:hover { background: var(--booth); }
+  .project .thumb { width: 38px; height: 22px; border-radius: 2px; background: url(assets/harbour.svg) 55% 50%/cover; }
+  .project .i { width: 15px; height: 15px; color: var(--screen-faint); }
+  .topbar .search { flex: 0 1 220px; min-width: 0; overflow: hidden; margin-left: 4px; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px 0 12px; border-radius: 3px; border: 1px solid var(--rule-strong); background: var(--booth); color: var(--screen-faint); font-size: 13px; }
+  .search .i { width: 16px; height: 16px; }
+  .search .kbd { margin-left: auto; }
+  .tb-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .jobs { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px; border-radius: 3px; border: 1px solid var(--rule-strong); background: none; font-size: 13px; font-weight: 560; }
+  .ring { width: 16px; height: 16px; border-radius: 50%; background: conic-gradient(var(--tungsten) 0 64%, var(--booth-3) 64% 100%); -webkit-mask: radial-gradient(circle, transparent 4.5px, #000 5px); mask: radial-gradient(circle, transparent 4.5px, #000 5px); }
+  .credits-pill { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border-radius: 3px; border: 1px solid var(--rule-strong); background: none; font-size: 13px; font-weight: 560; }
+  .credits-pill .t-data { font-size: 14px; }
+  .credits-pill span:last-child { color: var(--screen-faint); font-weight: 450; }
+  .iconbtn { width: 36px; height: 36px; padding: 0; justify-content: center; }
+
+  .takes { flex: 1; overflow-y: auto; padding: 22px 28px 40px; }
+  .takes-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .takes-head h2 { font-size: 22px; font-stretch: 112%; font-weight: 760; letter-spacing: -0.02em; }
+  .takes-head .seg { margin-left: 8px; }
+  .takes-head .seg button { height: 30px; font-size: 12.5px; }
+  .takes-head .view { margin-left: auto; display: flex; gap: 4px; }
+
+  .batch + .batch { margin-top: 34px; }
+  .slate { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  .slate .prompt { font-family: var(--font-script); font-size: 14px; line-height: 1.5; color: var(--screen); max-width: 64ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .slate .prompt .castchip { font-size: 12px; height: 20px; }
+  .cells { display: flex; gap: 0; }
+  .cells div { padding: 0 14px; border-left: 1px solid var(--rule); }
+  .cells div:last-child { padding-right: 0; }
+  .cells dt { font-size: 11.5px; color: var(--screen-faint); }
+  .cells dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .cells dd.t-data { font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .take .cap { margin-top: 9px; display: flex; align-items: center; gap: 10px; min-height: 24px; font-size: 13px; }
+  .take .cap .no { font-weight: 650; }
+  .take .cap .meta { color: var(--screen-faint); }
+  .take .cap .end { margin-left: auto; display: flex; gap: 2px; align-items: center; }
+  .take .cap .link { background: none; border: 0; padding: 4px 6px; color: var(--screen-dim); font-size: 12.5px; font-weight: 600; border-radius: 3px; }
+  .take .cap .link:hover { color: var(--screen); background: var(--booth); }
+  .take .cap .link.warm { color: var(--tungsten); }
+  .take .msg { margin-top: 2px; font-size: 12.5px; color: var(--screen-dim); }
+  .print .state .t-data { color: var(--tungsten); }
+  .tools { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7; display: flex; gap: 4px; }
+  .tools button { height: 30px; padding: 0 9px; border: 0; border-radius: 3px; background: rgba(0,0,0,.74); color: var(--screen); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .tools button .i { width: 15px; height: 15px; }
+  .tools button:hover { background: rgba(0,0,0,.9); }
+  .tools .sp { margin-left: auto; }
+  .take.is-hover .print { box-shadow: 0 0 0 1px rgba(243,238,230,.35); }
+  .play { position: absolute; z-index: 6; right: 10px; top: 10px; height: 24px; padding: 0 8px; border-radius: 3px; background: rgba(0,0,0,.6); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .play .i { width: 12px; height: 12px; }
+
+  .tabbar { display: none; }
+
+  /* ---------------------------------------------------------------- narrow screens */
+  @media (max-width: 1180px) {
+    .shell { grid-template-columns: 64px 360px minmax(0, 1fr); }
+    .sidebar .word, .nav a span, .nav-group h2, .newbtn span, .newbtn .kbd, .me div, .nav .count { display: none; }
+    .sidebar { padding-inline: 8px; }
+    .nav a { justify-content: center; padding: 0; }
+    .newbtn { width: 44px; padding: 0; justify-content: center; }
+    .topbar .search { display: none; }
+  }
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .shell { display: block; height: auto; }
+    .sidebar { display: none; }
+    .stage { min-height: 100vh; }
+    .topbar { position: sticky; top: 0; z-index: 20; background: var(--masking); height: 52px; padding: 0 16px; gap: 8px; }
+    .project { padding-left: 0; }
+    .project .thumb { display: none; }
+    .jobs span:not(.ring), .credits-pill span:last-child, .tb-right .bell { display: none; }
+    .takes { padding: 16px 16px 330px; overflow: visible; }
+    .takes-head { flex-wrap: wrap; gap: 10px; }
+    .takes-head .seg { margin-left: 0; }
+    .takes-head .view { display: none; }
+    .slate { grid-template-columns: 1fr; gap: 10px; }
+    .cells { flex-wrap: wrap; row-gap: 8px; }
+    .cells div:first-child { padding-left: 0; border-left: 0; }
+    .cells div { padding: 0 10px; }
+    .grid { grid-template-columns: 1fr; }
+    .tools button span { display: none; }
+    /* composer docks to the bottom as a sheet */
+    .setup { position: fixed; left: 0; right: 0; bottom: 60px; z-index: 30; border-top: 1px solid var(--rule-strong); box-shadow: 0 -18px 40px rgba(0,0,0,.6); }
+    .setup-head, .setup-body > .field.hide-m, .setup-body > .settings, .setup-body > .soundrow, .modelrow-field { display: none; }
+    .setup-body { padding: 12px 16px 0; gap: 10px; overflow: visible; }
+    .script { min-height: 0; padding: 10px 12px 8px; font-size: 14px; }
+    .script .text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .script-foot { display: none; }
+    .chips-m { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+    .chips-m .pill { height: 30px; font-size: 12.5px; padding: 0 10px; flex: none; }
+    .chips-m .pill .lens { width: 18px; height: 18px; }
+    .setup-foot { padding: 10px 16px 12px; border-top: 0; }
+    .setup-foot p { display: none; }
+    .shoot { min-height: 48px; }
+    .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; height: 60px; background: var(--masking); border-top: 1px solid var(--rule); }
+    .tabbar a { display: grid; justify-items: center; align-content: center; gap: 3px; text-decoration: none; color: var(--screen-faint); font-size: 11px; font-weight: 560; }
+    .tabbar a .i { width: 20px; height: 20px; }
+    .tabbar a[aria-current="page"] { color: var(--screen); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-explore" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="12" rx="1"/><path d="M6 5h12M8.5 2.5h7"/></symbol>
+  <symbol id="i-reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="17" r="1.8"/><circle cx="7" cy="12" r="1.8"/><circle cx="17" cy="12" r="1.8"/></symbol>
+  <symbol id="i-onair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.6 5.6 0 0 0 0 8M16 8a5.6 5.6 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 15.5-5-5-9 8.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="1"/><path d="m16 10.5 5-3v9l-5-3"/></symbol>
+  <symbol id="i-lips" viewBox="0 0 24 24"><path d="M3 12c2.5-3.5 5-4.5 6.5-3.2L12 10l2.5-1.2C16 7.5 18.5 8.5 21 12c-2.5 3.6-5.5 5-9 5s-6.5-1.4-9-5Z"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-4 4.2-6 7.5-6s6.1 2 7.5 6"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><rect x="2.5" y="8" width="12" height="9" rx="1"/><path d="m14.5 11 4-2.5v8l-4-2.5"/><path d="M4 4.5h7m0 0-2-2m2 2-2 2"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  <symbol id="i-upscale" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 0-2.5 2-2.5 3.5S2.5 20 2.5 20s3.5.5 5-1 2-3 .5-4.5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="6.5"/><rect x="13" y="4" width="8" height="6.5"/><rect x="3" y="13.5" width="8" height="6.5"/><rect x="13" y="13.5" width="8" height="6.5"/></symbol>
+  <symbol id="i-template" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1"/><path d="M3.5 9h17M9 9v11.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.5 5.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.4 6.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 3v18M16 3v18M4 7.5h4M4 12h4M4 16.5h4M16 7.5h4M16 12h4M16 16.5h4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="i-extend" viewBox="0 0 24 24"><rect x="3" y="7" width="10" height="10" rx="1"/><path d="M16 12h5m0 0-2.5-2.5M21 12l-2.5 2.5"/></symbol>
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5 20 17M8 15.5 20 7"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="m12 13 3.5-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6.5h12M8 12h12M8 17.5h12M4 6.5h.5M4 12h.5M4 17.5h.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 4.5 20 7.5l-3 3"/><path d="M20 7.5H8a4.5 4.5 0 0 0 0 9h1"/><path d="M7 19.5 4 16.5l3-3"/><path d="M4 16.5h12a4.5 4.5 0 0 0 0-9h-1"/></symbol>
+</svg>
+
+<a class="skip" href="#takes">Skip to takes</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="Studio">
+    <a class="brand" href="landing.html" aria-label="Cutprint home">
+      <svg class="brand-mark" viewBox="0 0 31 13" aria-hidden="true"><rect width="17" height="13" fill="#F3EEE6"/><rect x="17" width="14" height="13" fill="#C2622A"/><rect x="16" width="2" height="13" fill="#FFB054"/></svg>
+      <span class="word">Cutprint</span>
+    </a>
+    <button class="btn btn-quiet btn-sm newbtn"><svg class="i"><use href="#i-plus"/></svg><span>New</span><span class="kbd">N</span></button>
+    <nav aria-label="Primary">
+      <div class="nav-group nav">
+        <a href="#"><svg class="i"><use href="#i-home"/></svg><span>Home</span></a>
+        <a href="#"><svg class="i"><use href="#i-explore"/></svg><span>Showcase</span></a>
+        <a href="#"><svg class="i"><use href="#i-library"/></svg><span>Library</span></a>
+      </div>
+      <div class="nav-group nav">
+        <h2>Director</h2>
+        <a href="director.html"><svg class="i"><use href="#i-reel"/></svg><span>Productions</span></a>
+        <a href="director.html"><svg class="i"><use href="#i-onair"/></svg><span>Channels</span><span class="count"><span class="tally" aria-hidden="true"></span>1 on air</span></a>
+      </div>
+      <div class="nav-group nav">
+        <h2>Studio</h2>
+        <a href="#"><svg class="i"><use href="#i-image"/></svg><span>Image</span></a>
+        <a href="create-video.html" aria-current="page"><svg class="i"><use href="#i-video"/></svg><span>Video</span></a>
+        <a href="#"><svg class="i"><use href="#i-lips"/></svg><span>Lip sync and voices</span></a>
+        <a href="#"><svg class="i"><use href="#i-cast"/></svg><span>Characters</span></a>
+        <a href="#"><svg class="i"><use href="#i-move"/></svg><span>Moves and effects</span></a>
+        <a href="#"><svg class="i"><use href="#i-upscale"/></svg><span>Upscale and edit</span></a>
+        <a href="#"><svg class="i"><use href="#i-board"/></svg><span>Storyboards</span></a>
+        <a href="#"><svg class="i"><use href="#i-template"/></svg><span>Templates</span></a>
+      </div>
+    </nav>
+    <div class="side-foot">
+      <a class="me" href="#"><span class="avatar" aria-hidden="true"></span><div><b>Mara Lind</b><span>Studio plan</span></div></a>
+    </div>
+  </aside>
+
+  <section class="setup" aria-labelledby="setup-title">
+    <header class="setup-head">
+      <h1 id="setup-title">Video</h1>
+      <div class="tabs" role="tablist" aria-label="Video tools">
+        <button role="tab" aria-selected="true">Generate</button>
+        <button role="tab" aria-selected="false">Extend</button>
+        <button role="tab" aria-selected="false">Restyle</button>
+      </div>
+    </header>
+    <div class="setup-body">
+      <div class="field modelrow-field">
+        <div class="modelrow">
+          <button class="pill" aria-haspopup="listbox" aria-label="Model: Kling 3.0. Change model"><span class="lens" aria-hidden="true"></span>Kling 3.0<svg class="i chev"><use href="#i-chev"/></svg></button>
+          <p class="cap">Up to 10 s with sound.<br>Takes start and end frames.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <p class="lbl" id="script-lbl">What happens in the shot <span>Use @ to cast</span></p>
+        <div class="script">
+          <div class="text" role="textbox" aria-multiline="true" aria-labelledby="script-lbl" tabindex="0"><span class="castchip"><i></i>Ines</span> steers the ferry through thick fog. Rain beads on the wheelhouse glass; one tungsten lamp lights her face. She glances back at the empty bench.</div>
+          <div class="script-foot">
+            <button class="mini"><svg class="i"><use href="#i-at"/></svg>Cast or place</button>
+            <button class="mini">Rewrite: <b>Precise</b><svg class="i"><use href="#i-chev"/></svg></button>
+            <span class="count t-data">186 / 2,000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips-m" aria-label="Shot settings">
+        <button class="pill"><span class="lens" aria-hidden="true"></span>Kling 3.0<svg class="i chev"><use href="#i-chev"/></svg></button>
+        <button class="pill">Start frame</button>
+        <button class="pill">Push in</button>
+        <button class="pill">5 s</button>
+        <button class="pill">2.39:1</button>
+        <button class="pill">4 takes</button>
+        <button class="pill" aria-label="All settings"><svg class="i"><use href="#i-sliders"/></svg></button>
+      </div>
+
+      <div class="field hide-m">
+        <p class="lbl">Start and end frames <span>Optional</span></p>
+        <div class="frames">
+          <div class="slot"><img src="assets/wheelhouse.svg" alt="Start frame: Ines at the wheel, wide" style="object-position:62% 50%"><span class="tag">Start</span></div>
+          <div class="join" aria-hidden="true"><span class="t-data">5 s</span></div>
+          <button class="slot empty" aria-label="Add end frame"><span><b><svg class="i"><use href="#i-plus"/></svg>End frame</b>Drop an image or<br>pick a take</span></button>
+        </div>
+      </div>
+
+      <div class="field hide-m">
+        <p class="lbl">Camera move <a href="#">See all 64</a></p>
+        <div class="moves" role="radiogroup" aria-label="Camera move" data-moves="#move-now">
+          <button class="move" role="radio" aria-checked="false" style="--mv:none"><span class="pic"><img src="assets/wheelhouse.svg" alt="" style="object-position:70% 40%"></span><span class="move-name">Static</span></button>
+          <button class="move" role="radio" aria-checked="true" style="--mv:push"><span class="pic"><img src="assets/wheelhouse.svg" alt="" style="object-position:72% 40%"></span><span class="move-name">Push in</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:pull"><span class="pic"><img src="assets/harbour.svg" alt=""></span><span class="move-name">Pull out</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:orbit"><span class="pic"><img src="assets/redcoat.svg" alt=""></span><span class="move-name">Orbit</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:crane"><span class="pic"><img src="assets/harbour.svg" alt="" style="object-position:30% 50%"></span><span class="move-name">Crane up</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:whip"><span class="pic"><img src="assets/desert.svg" alt=""></span><span class="move-name">Whip pan</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:vertigo"><span class="pic"><img src="assets/tidetable.svg" alt=""></span><span class="move-name">Dolly zoom</span></button>
+          <button class="move" role="radio" aria-checked="false" style="--mv:handheld"><span class="pic"><img src="assets/coffee.svg" alt=""></span><span class="move-name">Handheld</span></button>
+        </div>
+        <span class="vh" id="move-now">Push in</span>
+      </div>
+
+      <div class="settings">
+        <div class="field"><p class="lbl">Length</p>
+          <div class="seg" data-single><button aria-pressed="false">3 s</button><button aria-pressed="true">5 s</button><button aria-pressed="false">8 s</button><button aria-pressed="false">10 s</button></div></div>
+        <div class="field"><p class="lbl">Frame</p>
+          <div class="seg" data-single>
+            <button aria-pressed="true" aria-label="2.39 to 1"><span class="ar" style="width:19px;height:8px"></span></button>
+            <button aria-pressed="false" aria-label="16 to 9"><span class="ar" style="width:16px;height:9px"></span></button>
+            <button aria-pressed="false" aria-label="9 to 16"><span class="ar" style="width:9px;height:16px"></span></button>
+            <button aria-pressed="false" aria-label="1 to 1"><span class="ar" style="width:12px;height:12px"></span></button>
+          </div></div>
+        <div class="field"><p class="lbl">Takes</p>
+          <div class="seg" data-single><button aria-pressed="false">1</button><button aria-pressed="false">2</button><button aria-pressed="true">4</button></div></div>
+        <div class="field"><p class="lbl">Quality</p>
+          <div class="seg" data-single><button aria-pressed="false">720p</button><button aria-pressed="true">1080p</button><button aria-pressed="false">4K</button></div></div>
+      </div>
+      <div class="soundrow">
+        <div>Native sound<small>Dialogue, rain and engine hum</small></div>
+        <label class="switch"><input type="checkbox" checked aria-label="Native sound"><span class="track"></span></label>
+      </div>
+    </div>
+    <footer class="setup-foot">
+      <button class="shoot"><span class="label"><svg class="i"><use href="#i-video"/></svg>Shoot 4 takes</span><span class="cost">48 credits<small>12 a take</small></span></button>
+      <p><span>About 2 minutes</span><span>Takes that fail our check are free</span></p>
+    </footer>
+  </section>
+
+  <main class="stage" id="takes">
+    <header class="topbar">
+      <button class="project" aria-label="Project: The Ardent Crossing. Switch project"><span class="thumb" aria-hidden="true"></span>The Ardent Crossing<svg class="i"><use href="#i-chev"/></svg></button>
+      <div class="search" role="button" tabindex="0" aria-label="Search takes, presets and models"><svg class="i"><use href="#i-search"/></svg>Search<span class="kbd">&#8984;K</span></div>
+      <div class="tb-right">
+        <button class="jobs" aria-label="2 takes developing"><span class="ring" aria-hidden="true"></span><span>2 developing</span></button>
+        <button class="credits-pill" aria-label="9,420 credits left"><span class="t-data">9,420</span><span>credits</span></button>
+        <button class="btn btn-ghost iconbtn bell" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <span class="avatar" aria-hidden="true"></span>
+      </div>
+    </header>
+
+    <div class="takes">
+      <div class="takes-head">
+        <h2>Takes</h2>
+        <div class="seg" data-single aria-label="Show"><button aria-pressed="true">All</button><button aria-pressed="false">Circled</button><button aria-pressed="false">No good</button></div>
+        <div class="view"><button class="btn btn-ghost iconbtn" aria-label="Grid view" aria-pressed="true"><svg class="i"><use href="#i-grid"/></svg></button><button class="btn btn-ghost iconbtn" aria-label="List view"><svg class="i"><use href="#i-list"/></svg></button></div>
+      </div>
+
+      <section class="batch" aria-label="Takes: Ines steers the ferry through thick fog">
+        <div class="slate">
+          <p class="prompt"><span class="castchip"><i></i>Ines</span> steers the ferry through thick fog. Rain beads on the wheelhouse glass and a single tungsten lamp lights her face from above.</p>
+          <dl class="cells">
+            <div><dt>Model</dt><dd>Kling 3.0</dd></div>
+            <div><dt>Move</dt><dd>Push in</dd></div>
+            <div><dt>Length</dt><dd class="t-data">00:05</dd></div>
+            <div><dt>Frame</dt><dd>2.39:1</dd></div>
+            <div><dt>Shot</dt><dd>Just now</dd></div>
+          </dl>
+        </div>
+        <div class="grid">
+          <figure class="take">
+            <div class="print is-printed"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 1: Ines at the wheel in profile, rain on the glass" style="object-position:66% 45%"></div><span class="play"><svg class="i i-fill"><use href="#i-play"/></svg>0:05</span></div>
+            <figcaption class="cap"><span class="no">Take 1</span><span class="meta">Face match 0.93</span>
+              <span class="end"><button class="link" data-circle="t1-mark" aria-pressed="false">Circle</button></span></figcaption>
+          </figure>
+          <figure class="take is-hover">
+            <div class="print is-printed"><div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 2: closer on Ines, the lamp flaring" style="object-position:74% 38%;transform:scale(1.18);transform-origin:72% 40%;filter:saturate(1.1) brightness(1.04)"></div>
+              <div class="tools" role="toolbar" aria-label="Take 2 actions">
+                <button><svg class="i"><use href="#i-upscale"/></svg><span>Upscale</span></button>
+                <button><svg class="i"><use href="#i-extend"/></svg><span>Extend</span></button>
+                <button><svg class="i"><use href="#i-lips"/></svg><span>Lip sync</span></button>
+                <button class="sp" aria-label="Download"><svg class="i"><use href="#i-download"/></svg></button>
+                <button aria-label="More actions"><svg class="i"><use href="#i-dots"/></svg></button>
+              </div>
+            </div>
+            <figcaption class="cap"><span class="no circled" id="t2-mark">Take 2<svg viewBox="0 0 60 34" preserveAspectRatio="none" aria-hidden="true"><path d="M8 20C6 10 20 4 33 4c13 0 23 5 22 13-1 9-14 13-27 13C14 30 4 26 5 18 6 12 14 8 20 7"/></svg></span><span class="meta">Circled by you</span>
+              <span class="end"><button class="link" data-circle="t2-mark" aria-pressed="true">Uncircle</button></span></figcaption>
+          </figure>
+          <figure class="take">
+            <div class="print is-developing" style="--p:64" data-live>
+              <div class="plate neg" aria-hidden="true"><img src="assets/wheelhouse.svg" alt="" style="object-position:58% 50%"></div>
+              <div class="plate pos"><img src="assets/wheelhouse.svg" alt="Take 3, developing" style="object-position:58% 50%"></div>
+              <span class="slit" aria-hidden="true"></span>
+              <span class="stock top" aria-hidden="true"></span><span class="stock bottom" aria-hidden="true"></span>
+              <span class="edge" aria-hidden="true">CP 5219&nbsp;&nbsp;Ardent&nbsp;&nbsp;Take 3&nbsp;&nbsp;KL 3.0&nbsp;&nbsp;0412+08&nbsp;&nbsp;&nbsp;&nbsp;CP 5219&nbsp;&nbsp;Ardent&nbsp;&nbsp;Take 3</span>
+              <span class="state">Developing <span class="t-data" data-pct>64%</span></span>
+            </div>
+            <figcaption class="cap"><span class="no">Take 3</span><span class="meta">About 40 s left</span>
+              <span class="end"><button class="link">Cancel</button></span></figcaption>
+          </figure>
+          <figure class="take">
+            <div class="print is-queued">
+              <span class="stock top" aria-hidden="true"></span><span class="stock bottom" aria-hidden="true"></span>
+              <span class="edge" aria-hidden="true">CP 5219&nbsp;&nbsp;Ardent&nbsp;&nbsp;Take 4&nbsp;&nbsp;KL 3.0&nbsp;&nbsp;0413+00&nbsp;&nbsp;&nbsp;&nbsp;CP 5219&nbsp;&nbsp;Ardent&nbsp;&nbsp;Take 4</span>
+              <span class="state">Queued, 2nd in line</span>
+            </div>
+            <figcaption class="cap"><span class="no">Take 4</span><span class="meta">Starts in about 1 min</span>
+              <span class="end"><button class="link">Cancel</button></span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="batch" aria-label="Takes: the red coat at the rail">
+        <div class="slate">
+          <p class="prompt"><span class="castchip"><i style="background-image:url(assets/portrait-agnes.svg)"></i>Agnes</span> stands at the stern rail in a red raincoat, back to camera. Harbour lights blur in the fog; a deck lamp hisses in the drizzle.</p>
+          <dl class="cells">
+            <div><dt>Model</dt><dd>Seedance 2.0</dd></div>
+            <div><dt>Move</dt><dd>Orbit</dd></div>
+            <div><dt>Length</dt><dd class="t-data">00:08</dd></div>
+            <div><dt>Frame</dt><dd>2.39:1</dd></div>
+            <div><dt>Shot</dt><dd>18 min ago</dd></div>
+          </dl>
+        </div>
+        <div class="grid">
+          <figure class="take">
+            <div class="print is-printed"><div class="plate pos"><img src="assets/redcoat.svg" alt="Take 1: Agnes at the rail, harbour lights in fog"></div><span class="play"><svg class="i i-fill"><use href="#i-play"/></svg>0:08</span></div>
+            <figcaption class="cap"><span class="no">Take 1</span><span class="meta">Face match 0.90</span><span class="end"><button class="link" data-circle="r1-mark" aria-pressed="false">Circle</button></span></figcaption>
+          </figure>
+          <figure class="take">
+            <div class="print is-ng"><div class="plate pos"><img src="assets/redcoat.svg" alt="Take 2, rejected" style="object-position:40% 50%"></div><span class="state">No good</span></div>
+            <figcaption class="cap"><span class="no struck">Take 2</span><span class="meta">Face drifted from @Agnes (0.68). Not billed.</span><span class="end"><button class="link warm">Reshoot</button></span></figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Primary">
+  <a href="#"><svg class="i"><use href="#i-home"/></svg>Home</a>
+  <a href="#"><svg class="i"><use href="#i-explore"/></svg>Showcase</a>
+  <a href="#" aria-current="page"><svg class="i"><use href="#i-plus"/></svg>Create</a>
+  <a href="#"><svg class="i"><use href="#i-library"/></svg>Library</a>
+  <a href="director.html"><svg class="i"><use href="#i-reel"/></svg>Director</a>
+</nav>
+<script src="cutprint.js"></script>
+</body>
+</html>
