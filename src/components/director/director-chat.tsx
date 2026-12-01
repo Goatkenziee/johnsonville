@@ -65,13 +65,6 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
     return [...state.messages, ...pending.filter((p) => !seen.has(p.content))];
   }, [state.messages, pending]);
 
-  // Drop optimistic messages once the server copy has arrived.
-  React.useEffect(() => {
-    if (!pending.length) return;
-    const seen = new Set(state.messages.filter((m) => m.role === "user").map((m) => m.content));
-    if (pending.some((p) => seen.has(p.content))) setPending((cur) => cur.filter((p) => !seen.has(p.content)));
-  }, [state.messages, pending]);
-
   const last = messages[messages.length - 1];
   const stickRef = React.useRef(true);
   React.useEffect(() => {
@@ -80,20 +73,25 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
   }, [messages.length, last?.content, last?.data]);
 
   const workingOnChat = messages.some((m) => m.kind === "action" && (m.data as { status?: string } | null)?.status === "running");
-  const thinking = !!last && last.role === "user" && Date.now() - new Date(last.createdAt).getTime() < 120_000;
+  const thinking = !!last && last.role === "user" ;
 
   const send = useMutation({
     mutationFn: (v: { message: string; modelId?: string; assetIds?: string[] }) => api.chat(production.id, v),
     onMutate: (v) => {
+      const tmp = `tmp-${Math.random().toString(36).slice(2)}`;
       setPending((p) => [
         ...p,
-        { id: `tmp-${Date.now()}`, role: "user", kind: "chat", content: v.message, data: { chat: true, assetIds: v.assetIds, modelId: v.modelId }, assets: attachments.filter((a) => !a.uploading).map(toAsset), createdAt: new Date().toISOString() },
+        { id: tmp, role: "user", kind: "chat", content: v.message, data: { chat: true, assetIds: v.assetIds, modelId: v.modelId }, assets: attachments.filter((a) => !a.uploading).map(toAsset), createdAt: new Date().toISOString() },
       ]);
       stickRef.current = true;
+      return { tmp };
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.production(production.id) }),
-    onError: (e, v) => {
-      setPending((p) => p.filter((x) => x.content !== v.message));
+    onSuccess: async (_d, _v, ctx) => {
+      await qc.invalidateQueries({ queryKey: qk.production(production.id) });
+      setPending((p) => p.filter((x) => x.id !== ctx?.tmp));
+    },
+    onError: (e, v, ctx) => {
+      setPending((p) => p.filter((x) => x.id !== ctx?.tmp));
       setText((t) => t || v.message);
       toast.error(e instanceof ApiError ? e.message : "The Director did not get that. Try again.");
     },

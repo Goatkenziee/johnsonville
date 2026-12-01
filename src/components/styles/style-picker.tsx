@@ -119,7 +119,7 @@ export function StylePicker({
 }) {
   const q = useStyles();
   const [cat, setCat] = React.useState<StyleDTO["category"] | "all">("all");
-  const styles = q.data ?? [];
+  const styles = React.useMemo(() => q.data ?? [], [q.data]);
   const cats = React.useMemo(() => Array.from(new Set(styles.map((s) => s.category))), [styles]);
   const shown = cat === "all" ? styles : styles.filter((s) => s.category === cat);
 
