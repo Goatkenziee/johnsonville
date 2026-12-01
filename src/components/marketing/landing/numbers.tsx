@@ -1,12 +1,11 @@
 "use client";
 import * as React from "react";
-import { useCountUp, useSeen } from "../hooks";
+import { useCountUp, useHydrated, useSeen } from "../hooks";
 import type { LandingStats } from "../types";
 
 function Stat({ value, label, note, run, i }: { value: number; label: string; note: string; run: boolean; i: number }) {
   const v = useCountUp(value, run, 1300 + i * 120);
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   return (
     <div className="mk-reveal border-t border-border pt-5" style={{ ["--i" as string]: i }}>
       <p className="t-scope text-[clamp(56px,7vw,112px)] tabular-nums" aria-hidden>

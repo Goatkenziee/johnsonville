@@ -41,14 +41,11 @@ export function useCountUp(to: number, run: boolean, ms = 1400): number {
   const [v, setV] = React.useState(0);
   React.useEffect(() => {
     if (!run) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setV(to);
-      return;
-    }
+    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
+      const k = instant ? 1 : Math.min(1, (t - t0) / ms);
       setV(Math.round(to * (1 - Math.pow(1 - k, 4))));
       if (k < 1) raf = requestAnimationFrame(tick);
     };
@@ -56,4 +53,10 @@ export function useCountUp(to: number, run: boolean, ms = 1400): number {
     return () => cancelAnimationFrame(raf);
   }, [to, run, ms]);
   return v;
+}
+
+const noop = () => () => {};
+/** False during SSR and hydration, true afterwards. */
+export function useHydrated(): boolean {
+  return React.useSyncExternalStore(noop, () => true, () => false);
 }

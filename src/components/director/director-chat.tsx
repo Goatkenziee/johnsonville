@@ -86,9 +86,8 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
       stickRef.current = true;
       return { tmp };
     },
-    onSuccess: async (_d, _v, ctx) => {
-      await qc.invalidateQueries({ queryKey: qk.production(production.id) });
-      setPending((p) => p.filter((x) => x.id !== ctx?.tmp));
+    onSuccess: (_d, _v, ctx) => {
+      void qc.invalidateQueries({ queryKey: qk.production(production.id) }).then(() => setPending((p) => p.filter((x) => x.id !== ctx?.tmp)));
     },
     onError: (e, v, ctx) => {
       setPending((p) => p.filter((x) => x.id !== ctx?.tmp));
@@ -97,7 +96,7 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
     },
   });
 
-  const canSend = isOwner && !send.isPending && text.trim().length > 0 && !attachments.some((a) => a.uploading);
+  const canSend = isOwner && text.trim().length > 0 && !attachments.some((a) => a.uploading);
   const submit = (override?: string) => {
     const message = (override ?? text).trim();
     if (!message || !isOwner || attachments.some((a) => a.uploading)) return;
@@ -204,7 +203,6 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
               <button
                 key={s.label}
                 type="button"
-                disabled={send.isPending}
                 onClick={() => submit(s.message)}
                 className="h-7 flex-none rounded-full border border-border px-2.5 text-xs text-muted transition-colors hover:border-border-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
@@ -305,7 +303,7 @@ export function DirectorChat({ state, className }: { state: ProductionStateDTO; 
               <span className="hidden text-[11px] text-subtle sm:inline">{workingOnChat ? "Working" : "Enter to send"}</span>
               <Tooltip content={!isOwner ? "Only the owner can talk to the Director" : !text.trim() ? "Write a note first" : "Send"}>
                 <span>
-                  <Button variant="primary" size="icon-sm" onClick={() => submit()} loading={send.isPending} disabled={!canSend} aria-label="Send">
+                  <Button variant="primary" size="icon-sm" onClick={() => submit()} disabled={!canSend} aria-label="Send">
                     <ArrowUp />
                   </Button>
                 </span>
