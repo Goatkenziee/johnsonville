@@ -45,7 +45,7 @@ function MusicBars({ dark }: { dark: boolean }) {
           <span
             key={i}
             className={cn("w-full origin-bottom rounded-[1px] transition-[transform,background-color] duration-700 ease-[var(--ease-enter)]", dark ? "bg-grade/80" : "bg-success/80")}
-            style={{ height: "100%", transform: `scaleY(${dark ? low : bright})`, transitionDelay: `${i * 8}ms` }}
+            style={{ height: "100%", transform: `scaleY(${(dark ? low : bright).toFixed(3)})`, transitionDelay: `${i * 8}ms` }}
           />
         );
       })}
