@@ -90,19 +90,16 @@ function Node({
     [0.25, 1],
   );
   const node = NODES[i];
+  const right = p.x >= 50;
   return (
     <motion.li
-      className="absolute flex w-[168px] -translate-x-1/2 -translate-y-1/2 items-center gap-2.5"
+      className={cn("absolute flex w-[190px] -translate-y-1/2 items-center gap-2.5", right ? "-translate-x-5" : "-translate-x-[170px] flex-row-reverse text-right")}
       style={{ left: `${p.x}%`, top: `${p.y}%`, opacity }}
     >
       <Mono mono={node.mono} />
       <span className="min-w-0">
-        <span className="block truncate text-[13.5px] font-semibold">
-          {node.name}
-        </span>
-        <span className="block truncate text-[12px] text-muted">
-          {node.role}
-        </span>
+        <span className="block truncate text-[13.5px] font-semibold">{node.name}</span>
+        <span className="block truncate text-[12px] text-muted">{node.role}</span>
       </span>
     </motion.li>
   );
@@ -144,7 +141,7 @@ export default function Constellation({ signedIn }: { signedIn: boolean }) {
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ["start 0.85", "end 0.6"],
+    offset: ["start 0.9", "center 0.5"],
   });
   const still = useTransform(scrollYProgress, () => 1);
   const progress = reduced ? still : scrollYProgress;

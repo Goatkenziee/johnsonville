@@ -2,39 +2,36 @@
 import * as React from "react";
 import Link from "next/link";
 import { Clapperboard } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { InViewVideo } from "../media";
 import type { StyleCard } from "../types";
 
 /* Styles: rendered previews when they exist (play while on screen), a quiet frame otherwise. */
 
 function facts(s: StyleCard): string[] {
-  return [s.mode === "stills" ? "Narrated stills" : "Full motion", s.captions ? "Captions" : null, s.vertical ? "9:16" : null].filter(Boolean) as string[];
+  return [s.mode === "stills" ? "Narrated stills" : "Full motion", s.captions ? "captions" : null].filter(Boolean) as string[];
 }
 
 function Card({ s, i }: { s: StyleCard; i: number }) {
   return (
-    <li className={cn("mk-reveal group relative overflow-hidden rounded-[6px] bg-surface", s.vertical ? "row-span-2" : "")} style={{ ["--i" as string]: i % 6 }}>
-      <div className={cn("relative h-full w-full", s.vertical ? "min-h-[360px]" : "aspect-[4/3]")}>
+    <li className="mk-reveal group" style={{ ["--i" as string]: i % 4 }}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-[6px] bg-surface">
         {s.previewUrl && s.previewKind === "video" ? (
-          <InViewVideo src={s.previewUrl} className="transition-transform duration-700 group-hover:scale-[1.03]" />
+          <InViewVideo src={s.previewUrl} className="transition-transform duration-700 ease-[var(--ease-enter)] group-hover:scale-[1.04]" />
         ) : s.previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={s.previewUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
-        ) : null}
-        <div className={cn("absolute inset-0", s.previewUrl ? "bg-gradient-to-t from-black/85 via-black/10 to-transparent" : "")} />
-        <div className="absolute inset-x-0 bottom-0 p-4">
-          <h3 className="text-[16px] font-semibold leading-snug">{s.name}</h3>
-          <p className={cn("mt-1 text-[13px] leading-snug text-muted", s.previewUrl ? "line-clamp-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100" : "line-clamp-3")}>{s.description}</p>
-          <p className="mt-2 flex flex-wrap gap-1.5">
-            {facts(s).map((f) => (
-              <span key={f} className="rounded-full border border-border-strong bg-black/30 px-2 py-0.5 text-[11px] text-muted">
-                {f}
-              </span>
-            ))}
-          </p>
-        </div>
+          <img src={s.previewUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+        ) : (
+          <div className="grid h-full place-items-center px-6 text-center">
+            <p className="text-[13px] leading-snug text-subtle">{s.description}</p>
+          </div>
+        )}
+        {s.vertical ? <span className="absolute right-2 top-2 rounded-[4px] bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">9:16</span> : null}
       </div>
+      <div className="mt-2.5 flex items-baseline justify-between gap-3">
+        <h3 className="truncate text-[14.5px] font-semibold">{s.name}</h3>
+        <span className="flex-none text-[12px] text-subtle">{facts(s).join(", ")}</span>
+      </div>
+      {s.previewUrl ? <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">{s.description}</p> : null}
     </li>
   );
 }
@@ -55,14 +52,14 @@ export default function Styles({ styles }: { styles: StyleCard[] }) {
             </p>
           </div>
         </div>
-        <ul className="mt-12 grid auto-rows-auto grid-cols-2 gap-1 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="mt-12 grid grid-cols-2 gap-x-1 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
           {styles.map((s, i) => (
             <Card key={s.id} s={s} i={i} />
           ))}
-          <li className="mk-reveal">
+          <li className="mk-reveal col-span-2 md:col-span-3 lg:col-span-2">
             <Link
               href="/app/formats"
-              className="group flex h-full min-h-[200px] flex-col justify-between rounded-[6px] border border-border-strong p-5 transition-colors hover:border-fg/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex h-full min-h-[200px] flex-col justify-between rounded-[6px] bg-surface/40 border border-border-strong p-5 transition-colors hover:border-fg/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Clapperboard className="size-5 text-muted" strokeWidth={1.5} aria-hidden />
               <span>
