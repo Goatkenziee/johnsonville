@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { getSessionUser } from "@/server/auth/session";
 import { MarketingHeader } from "@/components/marketing/header";
-import { CreditsCalculator } from "@/components/marketing/credits-calculator";
+import { CreditsCalculator, type CalcRate, type CalcRates } from "@/components/marketing/credits-calculator";
 import { Faq, SectionTitle } from "@/components/marketing/sections";
+import { estimateCredits, getModel, listModels, type ModelDef } from "@/lib/models";
 import { PACKS, PLANS, formatPrice } from "@/lib/plans";
 import { cn, formatCredits } from "@/lib/utils";
 
@@ -14,37 +15,91 @@ const PRICING_FAQ = [
   { q: "What happens when I run out of credits?", a: "Generations that need credits stop before they start, and running productions pause at the next shot. Nothing is lost. Top up with a pack or wait for your monthly allowance." },
   { q: "Do plan credits roll over?", a: "On Creator and above, unused plan credits roll over for one month. Credits from packs never expire." },
   { q: "Do failed generations cost anything?", a: "No. Takes that fail the automatic check and jobs you cancel are refunded in full." },
+  { q: "Is planning with the Director free?", a: "Yes. Treatments, scripts, cast and storyboards are free to write and edit. Credits are used only when shots, voices and music are generated, after you approve the budget." },
   { q: "Can I cancel any time?", a: "Yes. You keep your plan until the end of the period you paid for, and your pack credits stay on your account." },
   { q: "What does bringing my own keys change?", a: "Generations that run on your own provider keys are billed by that provider directly and cost no credits here." },
 ];
 
+const INCLUDED = [
+  "Every image, video and audio model",
+  "Director planning is free",
+  "Takes that fail the check are never billed",
+  "Your own provider keys at no charge",
+  "Characters you can reuse with @mentions",
+  "Download what you make",
+];
+
+function rate(m: ModelDef | undefined, unitParams: Parameters<typeof estimateCredits>[2], divide = 1): CalcRate | null {
+  if (!m) return null;
+  const kind = m.kinds.includes("text-to-video") ? "text-to-video" : m.kinds.includes("text-to-image") ? "text-to-image" : m.kinds[0];
+  return { id: m.id, name: m.name, vendor: m.vendor, per: Math.max(0.01, estimateCredits(m, kind, unitParams) / divide) };
+}
+
+function calculatorRates(): CalcRates {
+  const all = listModels();
+  const video = ["kling-4", "veo-3.1", "seedance-2.5", "runway-gen-4.5", "wan-3.0", "kling-4-flash"]
+    .map((id) => {
+      const m = all.find((x) => x.id === id);
+      const res = m?.capabilities.resolutions?.includes("1080p") ? "1080p" : undefined;
+      return rate(m, { durationSec: 10, resolution: res }, 10);
+    })
+    .filter((r): r is CalcRate => !!r);
+  const image = ["nano-banana-pro", "gpt-image-2", "seedream-5.5", "flux-3"].map((id) => rate(getModel(id), { numOutputs: 1 })).filter((r): r is CalcRate => !!r);
+  const tts = getModel("elevenlabs-tts");
+  const music = getModel("elevenlabs-music");
+  return {
+    video,
+    image,
+    voice: tts ? { id: tts.id, name: tts.name, vendor: tts.vendor, per: tts.pricing.credits } : null,
+    music: music ? { id: music.id, name: music.name, vendor: music.vendor, per: music.pricing.credits } : null,
+  };
+}
+
+/** Percent saved per credit against the smallest pack. */
+function saving(pk: (typeof PACKS)[number]): number {
+  const base = PACKS[0].priceUsd / PACKS[0].credits;
+  return Math.round((1 - pk.priceUsd / pk.credits / base) * 100);
+}
+
 export default async function PricingPage() {
   const user = await getSessionUser().catch(() => null);
   const signedIn = !!user;
-  const planHref = (id: string) => (signedIn ? `/app/billing?plan=${id}` : `/signup?next=${encodeURIComponent(`/app/billing?plan=${id}`)}`);
+  const viaSignup = (target: string) => (signedIn ? target : `/signup?next=${encodeURIComponent(target)}`);
+  const rates = calculatorRates();
   return (
     <>
       <MarketingHeader signedIn={signedIn} />
-      <main id="main">
-        <section className="mx-auto max-w-[1440px] px-4 pb-16 pt-16 md:px-8 md:pt-24">
-          <h1 className="t-scope max-w-[16ch] text-[clamp(40px,6.4vw,84px)]">Pay for what you keep.</h1>
-          <p className="mt-6 max-w-[58ch] text-[16px] leading-relaxed text-muted md:text-[17px]">
-            One credit is about one cent of model cost. Plans give you a monthly allowance; packs top it up. Planning with the Director, failed takes and anything on your own keys cost nothing.
+      <main id="main" className="overflow-x-clip">
+        <section className="mx-auto max-w-[1440px] px-4 pb-14 pt-20 md:px-8 md:pb-20 md:pt-28">
+          <h1 className="t-scope text-[clamp(46px,7.4vw,112px)]">
+            <span className="mk-line" style={{ ["--i" as string]: 0 }}>
+              <span>Simple credits.</span>
+            </span>
+            <span className="mk-line" style={{ ["--i" as string]: 1 }}>
+              <span>Every model.</span>
+            </span>
+          </h1>
+          <p className="mk-enter mt-7 max-w-[56ch] text-[17px] leading-relaxed text-muted">
+            A plan is a monthly credit allowance that works on every model and on the Director. Planning is free, failed takes are free, and your own keys cost nothing.
           </p>
+        </section>
 
-          <div className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-2 xl:grid-cols-4">
-            {PLANS.map((p) => (
-              <div key={p.id} className="flex flex-col bg-background p-6">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-[16px] font-semibold">{p.name}</h2>
-                  {p.highlighted ? <span className="text-[12px] font-medium text-grade">Most chosen</span> : null}
+        <section aria-label="Plans" className="mx-auto max-w-[1440px] px-4 md:px-8">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {PLANS.map((p, i) => (
+              <li
+                key={p.id}
+                className={cn("mk-enter relative flex flex-col rounded-[10px] border bg-surface p-6", p.highlighted ? "border-fg/35" : "border-border")}
+                style={{ ["--i" as string]: i + 1 }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[17px] font-semibold">{p.name}</h2>
+                  {p.highlighted ? <span className="rounded-full bg-grade/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-grade">Most popular</span> : null}
                 </div>
-                <p className="mt-1 text-[13px] text-muted">{p.blurb}</p>
-                <p className="mt-6">
-                  <span className="text-[44px] font-[760] leading-none tracking-[-0.025em]" style={{ fontStretch: "112%" }}>
-                    {formatPrice(p.priceMonthlyUsd)}
-                  </span>
-                  {p.priceMonthlyUsd ? <span className="ml-1 text-sm text-muted">a month</span> : null}
+                <p className="mt-1 text-[13.5px] text-muted">{p.blurb}</p>
+                <p className="mt-7 flex items-baseline gap-1.5">
+                  <span className="t-scope text-[52px] leading-none">{formatPrice(p.priceMonthlyUsd)}</span>
+                  {p.priceMonthlyUsd ? <span className="text-sm text-muted">a month</span> : null}
                 </p>
                 <dl className="mt-6 grid gap-2 border-y border-border py-4 text-[13.5px]">
                   <div className="flex justify-between gap-3">
@@ -56,73 +111,72 @@ export default async function PricingPage() {
                     <dd className="t-data text-fg">{p.concurrency}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-muted">Price per 100 credits</dt>
+                    <dt className="text-muted">Per 100 credits</dt>
                     <dd className="t-data text-fg">{p.priceMonthlyUsd ? `$${((p.priceMonthlyUsd / p.creditsPerMonth) * 100).toFixed(2)}` : "Free"}</dd>
                   </div>
                 </dl>
-                <p className="mt-4 text-[13px] text-fg">{p.director}</p>
+                <p className="mt-4 text-[13.5px] font-medium text-fg">{p.director}</p>
                 <ul className="mt-3 grid flex-1 content-start gap-2">
                   {p.features.map((f) => (
-                    <li key={f} className="flex gap-2 text-[13px] leading-snug text-muted">
+                    <li key={f} className="flex gap-2 text-[13.5px] leading-snug text-muted">
                       <Check className="mt-0.5 size-3.5 flex-none text-subtle" aria-hidden />
                       {f}
                     </li>
                   ))}
                 </ul>
                 <Link
-                  href={p.id === "free" ? (signedIn ? "/app" : "/signup") : planHref(p.id)}
+                  href={p.id === "free" ? (signedIn ? "/app" : "/signup") : viaSignup(`/app/billing?plan=${p.id}`)}
                   className={cn(
-                    "mt-8 inline-flex h-10 items-center justify-center rounded-lg text-[14px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    p.highlighted ? "bg-fg text-background hover:bg-fg/90" : "border border-border-strong hover:bg-surface-2",
+                    "mt-8 inline-flex h-11 items-center justify-center rounded-lg text-[14.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    p.highlighted ? "bg-accent text-accent-fg hover:bg-accent-hover" : "border border-border-strong hover:bg-surface-2",
                   )}
                 >
                   {p.id === "free" ? (signedIn ? "Open studio" : "Start free") : `Choose ${p.name}`}
                 </Link>
-              </div>
+              </li>
             ))}
+          </ul>
+          <ul className="mk-reveal mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-muted" aria-label="Every plan includes">
+            {INCLUDED.map((f) => (
+              <li key={f} className="flex items-center gap-2">
+                <Check className="size-3.5 text-success" aria-hidden />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="calc-title" className="mx-auto max-w-[1440px] px-4 pt-28 md:px-8 md:pt-36">
+          <SectionTitle id="calc-title" title="What your credits make." lede="Move the slider or pick a plan to see how far your credits go on the models people use most." />
+          <div className="mk-reveal mt-12">
+            <CreditsCalculator rates={rates} />
           </div>
         </section>
 
-        <section className="border-t border-border">
-          <div className="mx-auto max-w-[1440px] px-4 py-20 md:px-8">
-            <SectionTitle title="What your credits make" lede="Drag to any balance and see how far it goes on the models people use most." />
-            <div className="mt-10">
-              <CreditsCalculator />
-            </div>
-          </div>
+        <section aria-labelledby="packs-title" className="mx-auto max-w-[1440px] px-4 pb-8 pt-28 md:px-8 md:pt-36">
+          <SectionTitle id="packs-title" title="Top up any time." lede="Credit packs never expire and work alongside any plan. Bigger packs cost less per credit." />
+          <ul className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[10px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
+            {PACKS.map((pk, i) => (
+              <li key={pk.id} className="mk-reveal flex flex-col bg-background p-6" style={{ ["--i" as string]: i }}>
+                <p className="t-title text-[28px]">{formatCredits(pk.credits)}</p>
+                <p className="text-[13px] text-muted">credits</p>
+                <p className="mt-5 flex items-baseline gap-2">
+                  <span className="text-[20px] font-semibold">${pk.priceUsd}</span>
+                  <span className="t-data text-[13px] text-muted">${((pk.priceUsd / pk.credits) * 100).toFixed(2)} per 100</span>
+                </p>
+                <p className="mt-1 h-5 text-[12.5px] text-success">{saving(pk) >= 1 ? `${saving(pk)}% less per credit than ${formatCredits(PACKS[0].credits)}` : ""}</p>
+                <Link
+                  href={viaSignup(`/app/billing?pack=${pk.id}`)}
+                  className="mt-5 inline-flex h-9 items-center justify-center rounded-md border border-border-strong text-[13.5px] font-medium transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Buy {formatCredits(pk.credits)}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="border-t border-border">
-          <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-20 md:px-8 lg:grid-cols-[1fr_1.4fr]">
-            <SectionTitle title="Credit packs" lede="One-time top-ups that never expire. Larger packs cost less per credit." />
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[460px] text-left text-[14px]">
-                <caption className="sr-only">Credit packs</caption>
-                <thead>
-                  <tr className="border-b border-border text-[12.5px] text-subtle">
-                    <th scope="col" className="py-3 font-semibold">Credits</th>
-                    <th scope="col" className="py-3 font-semibold">Price</th>
-                    <th scope="col" className="py-3 font-semibold">Per 100 credits</th>
-                    <th scope="col" className="py-3 text-right font-semibold">Bonus</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PACKS.map((k) => (
-                    <tr key={k.id} className="border-b border-border">
-                      <td className="t-data py-3.5 text-fg">{formatCredits(k.credits)}</td>
-                      <td className="t-data py-3.5">${k.priceUsd}</td>
-                      <td className="t-data py-3.5 text-muted">${((k.priceUsd / k.credits) * 100).toFixed(2)}</td>
-                      <td className="t-data py-3.5 text-right text-muted">{k.bonusPercent ? `${k.bonusPercent}% less` : ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-4 text-[13px] text-subtle">Prices in US dollars, taxes may apply.</p>
-            </div>
-          </div>
-        </section>
-
-        <Faq items={PRICING_FAQ} title="Billing questions" />
+        <Faq items={PRICING_FAQ} title="Pricing questions" id="pricing-faq" />
       </main>
     </>
   );
