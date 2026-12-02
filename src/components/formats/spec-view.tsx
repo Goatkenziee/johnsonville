@@ -109,6 +109,7 @@ export function SpecView({ spec, editable, onPatch }: { spec: FormatSpec; editab
             <Row label="Runs from">
               <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <EditNumber label="Beat start percent" value={Math.round(beat.startPct)} min={0} max={100} suffix="%" editable={editable} onSave={(v) => setBeat(beatIdx, { startPct: v, endPct: Math.max(v, beat.endPct) })} />
+                <span className="text-muted" aria-hidden>to</span>
                 <EditNumber label="Beat end percent" value={Math.round(beat.endPct)} min={0} max={100} suffix="%" editable={editable} onSave={(v) => setBeat(beatIdx, { endPct: Math.max(v, beat.startPct) })} />
               </span>
             </Row>

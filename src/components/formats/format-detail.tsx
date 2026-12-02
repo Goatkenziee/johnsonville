@@ -155,7 +155,7 @@ export function FormatDetail({ id }: { id: string }) {
             {src.channel ? <span>{src.channel}</span> : null}
             {src.analyzer === "heuristic" ? <span title="Learned from measurements only; edit any field to refine it.">Basic analysis</span> : null}
             {f.usesCount > 0 ? <span className="t-data">{f.usesCount} {f.usesCount === 1 ? "production" : "productions"}</span> : null}
-            <span>Updated {relativeTime(f.updatedAt)}</span>
+            {f.builtin ? null : <span>Updated {relativeTime(f.updatedAt)}</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

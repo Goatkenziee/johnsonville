@@ -127,7 +127,7 @@ function HeroCard({ p }: { p: ProductionSummaryDTO }) {
           </div>
         )}
         {/* legibility scrim, functional only */}
-        <div className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black/90 via-black/55 to-transparent" aria-hidden />
+        <div className="absolute inset-x-0 bottom-0 h-[85%] bg-gradient-to-t from-black/95 via-black/75 to-transparent" aria-hidden />
 
         <div className="absolute left-4 top-4 flex items-center gap-2 text-[12px] font-semibold">
           <span className="inline-flex items-center gap-1.5 rounded-[3px] bg-black/70 px-1.5 py-1">
