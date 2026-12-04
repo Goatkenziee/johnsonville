@@ -28,6 +28,7 @@ import {
   type ToolTab,
 } from "./kit";
 import { ToolResults } from "./results";
+import { VoicePicker } from "./voice-picker";
 
 type Tab = "avatar" | "lipsync" | "voiceover" | "music" | "sfx" | "transcribe";
 const TABS: ToolTab<Tab>[] = [
@@ -58,7 +59,7 @@ export function VoicesTool() {
   }
 }
 
-const VOICE_HELP = "Optional. Paste a voice id from your voice provider. Leave empty for the model default.";
+const VOICE_HELP = "Pick a voice, or leave it on the model default. Paste a voice id to use one from your own provider account.";
 
 /** Avatar / lip sync: a picture or video plus either an audio file or a script that is voiced first. */
 function SpeechDriven({ mode, tabs }: { mode: "avatar" | "lipsync"; tabs: React.ReactNode }) {
@@ -177,8 +178,8 @@ function SpeechDriven({ mode, tabs }: { mode: "avatar" | "lipsync"; tabs: React.
               <Field label="Script" htmlFor="sd-script" hint={`${script.length}/2000`}>
                 <Textarea id="sd-script" value={script} onChange={(e) => setScript(e.target.value.slice(0, 2000))} rows={5} placeholder="What should they say?" />
               </Field>
-              <Field label="Voice id" htmlFor="sd-voice" hint="Optional">
-                <Input id="sd-voice" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="Voice id" aria-describedby="sd-voice-h" />
+              <Field label="Voice" htmlFor="sd-voice" hint="Optional">
+                <VoicePicker id="sd-voice" value={voiceId} onChange={(v) => setVoiceId(v)} aria-describedby="sd-voice-h" />
                 <p id="sd-voice-h" className="mt-1.5 text-xs text-subtle">{VOICE_HELP}</p>
               </Field>
               <ModelRow m={tts} title="Voice models" />
@@ -225,9 +226,9 @@ function Voiceover({ tabs }: { tabs: React.ReactNode }) {
           <Field label="Text" htmlFor="vo-text" hint={`${text.length}/5000`}>
             <Textarea id="vo-text" value={text} onChange={(e) => setText(e.target.value.slice(0, 5000))} rows={9} placeholder="Type or paste the narration." />
           </Field>
-          <Field label="Voice id" htmlFor="vo-voice" hint="Optional">
-            <Input id="vo-voice" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="Voice id" />
-            <p className="mt-1.5 text-xs text-subtle">{VOICE_HELP}</p>
+          <Field label="Voice" htmlFor="vo-voice" hint="Optional">
+            <VoicePicker id="vo-voice" value={voiceId} onChange={(v) => setVoiceId(v)} aria-describedby="vo-voice-h" />
+            <p id="vo-voice-h" className="mt-1.5 text-xs text-subtle">{VOICE_HELP}</p>
           </Field>
         </>
       }

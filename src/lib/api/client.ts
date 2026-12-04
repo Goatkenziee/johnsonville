@@ -29,6 +29,7 @@ import type {
   ReadinessDTO,
   RenderDTO,
   TimelineDTO,
+  VoicesDTO,
 } from "./types";
 import type { CreateGenerationInput, GenerationParams, TaskKind } from "@/lib/types/generation";
 import type { CreateProductionInput, ProductionSettings } from "@/lib/director/schema";
@@ -184,6 +185,7 @@ export const api = {
   /** Talk to the Director: it edits / regenerates / re-cuts and replies in the production messages. */
   chat: (id: string, body: DirectorChatInput) => http.post<DirectorChatAcceptedDTO>(`/productions/${id}/chat`, body),
   styles: () => http.get<{ styles: StyleDTO[] }>("/styles"),
+  voices: () => http.get<VoicesDTO>("/voices"),
   regenerateShot: (shotId: string, body: { videoPrompt?: string; keyframePrompt?: string; modelId?: string }) =>
     http.post<{ ok: true }>(`/shots/${shotId}/regenerate`, body),
   watch: (slugOrId: string) => http.get<ProductionStateDTO>(`/watch/${slugOrId}`),
@@ -255,6 +257,7 @@ export const qk = {
   models: (q?: object) => ["models", q ?? {}] as const,
   presets: (kind?: string) => ["presets", kind ?? "all"] as const,
   styles: ["styles"] as const,
+  voices: ["voices"] as const,
   generations: (q?: object) => ["generations", q ?? {}] as const,
   generation: (id: string) => ["generation", id] as const,
   explore: (q?: object) => ["explore", q ?? {}] as const,

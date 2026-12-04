@@ -330,6 +330,16 @@ const paths: Record<string, Partial<Record<"get" | "post" | "put" | "patch" | "d
       ok: obj({ presets: arr(ref("Preset")), apps: arr(ref("AppTemplate")) }),
     },
   },
+  "/voices": {
+    get: {
+      tag: "Catalog",
+      summary: "Text-to-speech voices the caller can use (account voices, else the standard set)",
+      ok: obj({
+        voices: arr(obj({ id: str, name: str, description: str, gender: str, age: str, accent: str, useCase: str, previewUrl: str }, ["id", "name"])),
+        source: { enum: ["account", "default"] },
+      }),
+    },
+  },
   "/generations/estimate": {
     post: { tag: "Generations", summary: "Estimate the credit cost", body: obj({ kind: { enum: [...TASK_KINDS] }, modelId: str, params: ref("GenerationParams") }, ["kind", "modelId"]), ok: ref("Estimate") },
   },
