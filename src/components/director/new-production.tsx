@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronDown, Info, UserRound } from "lucide-react";
 import { api, ApiError, qk } from "@/lib/api/client";
-import type { ModelSummaryDTO } from "@/lib/api/types";
+import type { ModelSummaryDTO, ReadinessDTO } from "@/lib/api/types";
 import { PRODUCTION_FORMATS, type CreateProductionInput, type ProductionFormat, type ProductionMode, type QualityTier } from "@/lib/director/schema";
 import {
   Button,
@@ -103,6 +103,8 @@ export function NewProduction() {
   const [models, setModels] = React.useState<Partial<Record<ModelKey, string>>>({});
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** Server-side estimate from the readiness panel (the models that will actually run each step). */
+  const [readiness, setReadiness] = React.useState<ReadinessDTO | null>(null);
 
   const characters = useQuery({ queryKey: qk.characters, queryFn: api.characters, retry: false });
   const videoModels = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000 });
@@ -133,10 +135,13 @@ export function NewProduction() {
     const retries = tier === "premium" ? 1.5 : tier === "draft" ? 1 : 1.25;
     const video = secs * perSec * retries;
     const overhead = 20 + secs * 0.35 * (audio.music ? 1 : 0.6);
-    const perEpisode = Math.round(video + overhead);
     const episodes = mode === "one_shot" ? 1 : mode === "series" ? Math.max(1, Number(maxEpisodes) || 1) : null;
-    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name };
-  }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes]);
+    // Unless a specific video model was picked, use the server's estimate: it prices the model
+    // that will actually run every step (the list under "What will run this"), so both numbers match.
+    const fromServer = !chosen && readiness ? readiness.estimate.credits : null;
+    const perEpisode = fromServer ?? Math.round(video + overhead);
+    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null };
+  }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes, readiness]);
 
   const budgetNum = budget.trim() ? Math.max(0, Math.floor(Number(budget))) : null;
   const tooLow = budgetNum !== null && estimate && budgetNum > 0 && budgetNum < estimate.perEpisode;
@@ -160,7 +165,9 @@ export function NewProduction() {
       maxEpisodes: mode === "series" ? Math.max(1, Number(maxEpisodes) || 1) : null,
       budgetCredits: budgetNum && budgetNum > 0 ? budgetNum : null,
       style: style.trim() || undefined,
-      autoApprove: !cp.approveBible && !cp.approveStoryboard && !cp.approveCut,
+      // The checkpoint switches below decide where the Director stops. autoApprove: false would
+      // make it stop at every checkpoint, ignoring them.
+      autoApprove: true,
       settings: {
         models: overrides,
         audio: { dialogue: audio.dialogue, music: audio.music, sfx: true, subtitles: audio.subtitles },
@@ -415,7 +422,9 @@ export function NewProduction() {
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-subtle">
                     {mode === "series" ? `About ${formatCredits(estimate.perEpisode)} per episode. ` : ""}
-                    Rough estimate: {Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} of {estimate.model} video plus keyframes, voices, music and quality checks. The real cost is shown as the Director works.
+                    {estimate.fromServer
+                      ? `Estimate for ${Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} with the models listed under What will run this, including retakes. The real cost is shown as the Director works.`
+                      : `Rough estimate: ${Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} of ${estimate.model} video plus keyframes, voices, music and quality checks. The real cost is shown as the Director works.`}
                   </p>
                 </>
               ) : (
@@ -439,7 +448,7 @@ export function NewProduction() {
               Planning costs nothing. <span className="whitespace-nowrap">Ctrl+Enter</span> to submit.
             </p>
           </div>
-          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} />
+          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} onData={setReadiness} />
         </aside>
       </div>
     </form>

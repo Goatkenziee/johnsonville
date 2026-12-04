@@ -62,7 +62,8 @@ function qs(q?: Query): string {
 
 async function request<T>(method: string, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-  const res = await fetch(path.startsWith("/api") ? path : `/api/v1${path}`, {
+  // Absolute API paths ("/api/files/…") pass through; "/api-keys" is a v1 path, so match the slash.
+  const res = await fetch(path.startsWith("/api/") ? path : `/api/v1${path}`, {
     method,
     credentials: "same-origin",
     headers: body && !isForm ? { "content-type": "application/json" } : undefined,
