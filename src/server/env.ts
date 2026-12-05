@@ -131,7 +131,7 @@ export const env: Env = load();
 
 export const isProduction = env.NODE_ENV === "production";
 
-export const appName = env.NEXT_PUBLIC_APP_NAME ?? "Everreel";
+export const appName = env.NEXT_PUBLIC_APP_NAME ?? "Cutprint";
 
 export function adminEmails(): string[] {
   return env.ADMIN_EMAILS.split(",")

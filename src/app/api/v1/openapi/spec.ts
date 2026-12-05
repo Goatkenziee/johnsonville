@@ -335,7 +335,21 @@ const paths: Record<string, Partial<Record<"get" | "post" | "put" | "patch" | "d
       tag: "Catalog",
       summary: "Text-to-speech voices the caller can use (account voices, else the standard set)",
       ok: obj({
-        voices: arr(obj({ id: str, name: str, description: str, gender: str, age: str, accent: str, useCase: str, previewUrl: str }, ["id", "name"])),
+        voices: arr(
+          obj(
+            {
+              id: str,
+              name: str,
+              description: str,
+              gender: { enum: ["male", "female", "neutral", null] },
+              age: { enum: ["young", "middle_aged", "old", null] },
+              accent: strN,
+              useCase: strN,
+              previewUrl: strN,
+            },
+            ["id", "name", "description", "gender", "age", "accent", "useCase", "previewUrl"],
+          ),
+        ),
         source: { enum: ["account", "default"] },
       }),
     },

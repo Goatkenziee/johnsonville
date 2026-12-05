@@ -210,8 +210,10 @@ function CharacterDialog({ character, onClose }: { character: CharacterDTO | nul
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = { name: name.trim(), description: description.trim(), referenceAssetIds: refs.map((r) => r.id), voice: voiceId.trim() ? { provider: "elevenlabs", voiceId: voiceId.trim(), ...(voiceName.trim() ? { name: voiceName.trim() } : {}) } : undefined };
-      return character ? api.updateCharacter(character.id, { ...body, voice: body.voice }) : api.createCharacter(body);
+      // null (not undefined, which JSON drops) clears a saved voice when "Let the Director choose" is picked.
+      const voice = voiceId.trim() ? { provider: "elevenlabs", voiceId: voiceId.trim(), ...(voiceName.trim() ? { name: voiceName.trim() } : {}) } : null;
+      const body = { name: name.trim(), description: description.trim(), referenceAssetIds: refs.map((r) => r.id), voice };
+      return character ? api.updateCharacter(character.id, body) : api.createCharacter(body);
     },
     onSuccess: () => {
       toast.success(character ? "Character saved" : "Character created");

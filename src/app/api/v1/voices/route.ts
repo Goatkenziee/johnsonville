@@ -26,5 +26,7 @@ export const GET = route(async (_req, { principal }) => {
     ),
     source: list === MOCK_VOICES ? "default" : "account",
   };
-  return json(body, { headers: { "cache-control": "private, max-age=300" } });
+  // The list depends on the caller's own key, and the browser cache is shared between accounts,
+  // so it must not be stored there; the picker caches it in memory for the session instead.
+  return json(body, { headers: { "cache-control": "no-store" } });
 });
