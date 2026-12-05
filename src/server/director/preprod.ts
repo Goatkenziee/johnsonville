@@ -34,6 +34,7 @@ import {
   updateShot,
 } from "./store";
 import { pickVoice } from "./voices";
+import { slugForRename } from "./slug";
 import { styleText } from "@/lib/director/styles";
 
 const POLL_MS = 8_000;
@@ -69,7 +70,14 @@ export async function runBibleJob(ctx: JobContext<{ productionId: string }>): Pr
   );
   const bible = await planBible(prod, { linked: linked.map((c) => ({ name: c.name, description: c.description })), images, signal: ctx.signal });
   const userTitled = !!prod.title && prod.title !== "Untitled production";
-  await updateProduction(prod.id, { bible, logline: bible.logline, ...(userTitled ? {} : { title: bible.title.slice(0, 200) }) });
+  // An untitled public production also gets a share link with its new name.
+  const slug = userTitled ? null : slugForRename(prod.publicSlug, bible.title);
+  await updateProduction(prod.id, {
+    bible,
+    logline: bible.logline,
+    ...(userTitled ? {} : { title: bible.title.slice(0, 200) }),
+    ...(slug ? { publicSlug: slug } : {}),
+  });
   await addMessage(prod, {
     kind: "milestone",
     content: `Story bible ready: "${bible.title}" — ${bible.logline} Cast: ${bible.characters.map((c) => c.name).join(", ")}. Look: ${bible.visualStyle.summary}`,

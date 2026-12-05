@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { mockBible, storyLogline, storyTitle } from "@/server/director/mock-planner";
+import { slugForRename } from "@/server/director/slug";
 
 describe("offline planner titles and loglines", () => {
   it.each([
@@ -38,5 +39,13 @@ describe("offline planner titles and loglines", () => {
     expect(named.logline).toBe("A lighthouse keeper finds a door in the sea.");
     expect(named.locations[0]!.name).toBe("Main location");
     expect(mockBible({ ...base, title: "Tidewater" }).title).toBe("Tidewater");
+  });
+
+  it("gives an untitled public film a share link with its real name, once", () => {
+    expect(slugForRename("untitled-production-4e4b3f0c", "The Same Passenger")).toMatch(/^the-same-passenger-[0-9a-f]{8}$/);
+    // Slugs made from a real title never change, so shared links keep working.
+    expect(slugForRename("the-same-passenger-1a2b3c4d", "A New Name")).toBeNull();
+    expect(slugForRename(null, "A New Name")).toBeNull();
+    expect(slugForRename("untitled-production-4e4b3f0c", "Untitled production")).toBeNull();
   });
 });

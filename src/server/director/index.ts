@@ -6,7 +6,6 @@ import "server-only";
  * ./preprod.ts, ./shot.ts, ./post.ts); this module is the service API used by the REST
  * routes, the MCP server and the UI: create, inspect, steer and control productions.
  */
-import crypto from "node:crypto";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, lt, or } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -20,6 +19,7 @@ import { applyFormatToSettings, incrementFormatUses, requireFormat } from "@/ser
 import { getModel } from "@/lib/models";
 import { applyStyleToSettings, getStyle } from "@/lib/director/styles";
 import { newId } from "@/lib/ids";
+import { makeSlug, slugForRename } from "./slug";
 import {
   createProductionSchema,
   productionSettingsSchema,
@@ -89,15 +89,6 @@ async function validateOwnedRefs(userId: string, s: ProductionSettings): Promise
   return { ...s, characterIds };
 }
 
-function makeSlug(title: string): string {
-  const base = title
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  return `${base || "production"}-${crypto.randomBytes(4).toString("hex")}`;
-}
 
 async function ownedProduction(id: string, userId: string): Promise<ProductionRow> {
   const prod = await loadProduction(id);
@@ -174,6 +165,16 @@ export async function getWatchState(slugOrId: string, viewerId: string | null): 
   return { ...state, shots: [] };
 }
 
+/** Title and logline of a public production, for the /watch page title and link previews. */
+export async function getWatchMeta(slugOrId: string): Promise<{ title: string; logline: string | null } | null> {
+  const [prod] = await db
+    .select({ title: productions.title, logline: productions.logline, isPublic: productions.isPublic })
+    .from(productions)
+    .where(or(eq(productions.id, slugOrId), eq(productions.publicSlug, slugOrId)))
+    .limit(1);
+  return prod?.isPublic ? { title: prod.title, logline: prod.logline } : null;
+}
+
 export async function listProductions(userId: string, q: { limit?: number; cursor?: Date | null } = {}): Promise<Paginated<ProductionSummaryDTO>> {
   const page = await paginateByCreatedAt(q.limit ?? 30, q.cursor ?? null, (range) => {
     const where = and(eq(productions.userId, userId), range.before ? lt(productions.createdAt, range.before) : undefined, range.from ? gte(productions.createdAt, range.from) : undefined);
@@ -208,6 +209,8 @@ export async function updateProductionDetails(id: string, userId: string, patch:
     const t = patch.title.trim();
     if (!t) throw badRequest("Title cannot be empty");
     next.title = t.slice(0, 200);
+    const slug = slugForRename(prod.publicSlug, next.title);
+    if (slug) next.publicSlug = slug;
   }
   if (patch.isPublic !== undefined) {
     next.isPublic = patch.isPublic;
@@ -354,7 +357,13 @@ export async function approveCheckpoint(id: string, userId: string, checkpoint: 
     if (checkpoint === "bible") {
       if (!prod.bible) throw badRequest("There is no bible to edit");
       const patch = storyBibleSchema.partial().parse((edits as { bible?: unknown }).bible ?? edits);
-      await updateProduction(id, { bible: normalizeBible({ ...prod.bible, ...patch }), ...(patch.title ? { title: patch.title.slice(0, 200) } : {}), ...(patch.logline ? { logline: patch.logline } : {}) });
+      const slug = patch.title ? slugForRename(prod.publicSlug, patch.title) : null;
+      await updateProduction(id, {
+        bible: normalizeBible({ ...prod.bible, ...patch }),
+        ...(patch.title ? { title: patch.title.slice(0, 200) } : {}),
+        ...(slug ? { publicSlug: slug } : {}),
+        ...(patch.logline ? { logline: patch.logline } : {}),
+      });
     } else if (checkpoint === "storyboard") {
       const parsed = storyboardEditsSchema.parse(edits);
       const ep = (await listEpisodes(id)).find((e) => e.index === prod.currentEpisode);
