@@ -8,11 +8,14 @@ import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { MOTION_SAFE_AREA, renderStill } from "@/server/providers/mock/art";
+import { MOTION_SAFE_AREA, cardText, renderStill } from "@/server/providers/mock/art";
 import { editImage } from "@/server/providers/mock/image-ops";
 
 const LONG =
   "Establishing plate of the main location, empty of people: the night bus depot at 3am, rain on the windows, a single flickering sodium lamp over bay seven, wet asphalt reflecting the empty route signs";
+/** A shot prompt as director/prompts.ts builds it: look-book line, framing, action, cast. */
+const SHOT =
+  "Cinematic live-action look, natural skin tones, shallow depth of field, gentle film grain, anamorphic feel. Lighting: motivated practical light, soft key. Film: Kodak Vision3 500T, fine grain. Palette: storm grey, lamp amber. wide shot, low angle, 35mm. The keeper climbs the wet stone steps toward the lantern room while rain hammers the glass. Mara Quill: a weathered woman in her fifties; wearing an oilskin coat";
 
 /** Where the prompt text is: pixels brighter than any label or background (as fractions). */
 async function textBox(img: Buffer, fromRow = 0) {
@@ -46,6 +49,31 @@ describe("offline preview cards", () => {
     expect(box.x0).toBeGreaterThanOrEqual(lo);
     expect(box.x1).toBeLessThanOrEqual(hi);
     expect(box.y0).toBeGreaterThanOrEqual(lo);
+    expect(box.y1).toBeLessThanOrEqual(hi);
+  });
+
+  it("print a Director shot's own action, not the look-book line every shot shares", () => {
+    expect(cardText(SHOT)).toEqual({
+      heading: "wide shot, low angle, 35mm",
+      text: expect.stringMatching(/^The keeper climbs the wet stone steps/),
+    });
+    expect(cardText(SHOT).text).not.toMatch(/Lighting:|Palette:|Cinematic live-action/);
+    // Prompts people write are printed as written.
+    const own = "A wide shot of a castle at dusk. Style: watercolor.";
+    expect(cardText(own)).toEqual({ heading: null, text: own });
+  });
+
+  it.each([
+    [1920, 1080],
+    [1080, 1920],
+    [1280, 544],
+  ])("leave the middle of a shot card clear for a title at %ix%i", async (width, height) => {
+    const box = await textBox(await renderStill({ width, height, prompt: SHOT, seed: 5, caption: null, format: "png" }));
+    // The action starts below the band a two-line title needs (0.085 of the short side a line).
+    expect(box.found).toBe(true);
+    expect(box.y0).toBeGreaterThanOrEqual(0.5 + (Math.min(width, height) * 0.104) / height);
+    expect(box.x0).toBeGreaterThanOrEqual(lo);
+    expect(box.x1).toBeLessThanOrEqual(hi);
     expect(box.y1).toBeLessThanOrEqual(hi);
   });
 

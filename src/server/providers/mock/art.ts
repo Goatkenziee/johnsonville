@@ -720,6 +720,36 @@ function wrapWords(text: string, maxChars: number, maxLines: number): string[] {
  * prompt set large, small labels) — clearly not a real render. Real models replace it as
  * soon as a provider key is configured.
  */
+/** Shot sizes a Director framing line starts with (SIZE_WORDS in director/prompts.ts). */
+const FRAMING_LINE = /^(extreme wide shot|wide shot|full shot|medium wide shot|medium shot|medium close-up|close-up|extreme close-up|insert detail shot|over-the-shoulder shot|point-of-view shot|aerial shot)(,|$)/i;
+/** Labelled look-book lines and boilerplate that read the same on every shot. */
+const SHARED_LINE = /^(style|lighting|film|palette|visual|camera|ambience)\s*:|^(single still frame|no text\b)/i;
+
+export interface CardText {
+  /** The shot's framing ("wide shot, low angle, 35mm") when the prompt is a Director shot. */
+  heading: string | null;
+  text: string;
+}
+
+/**
+ * What an offline card prints. A Director shot prompt opens with the film's look-book line,
+ * the same on every shot, so cards printing it from the top would all read alike: start at
+ * the shot's framing line instead and drop labelled style lines and boilerplate. Any other
+ * prompt is printed as written.
+ */
+export function cardText(prompt: string): CardText {
+  const sentences = prompt.trim().split(/(?<=\.)\s+/).map((s) => s.trim()).filter(Boolean);
+  const at = sentences.findIndex((s) => FRAMING_LINE.test(s.replace(/\.$/, "")));
+  if (at < 0) return { heading: null, text: prompt.trim() || "Untitled" };
+  const heading = sentences[at]!.replace(/\.$/, "");
+  const rest = sentences
+    .slice(at + 1)
+    .filter((s) => !SHARED_LINE.test(s))
+    .join(" ")
+    .trim();
+  return { heading, text: rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : heading };
+}
+
 export async function renderStill(opts: StillOptions): Promise<Buffer> {
   const W = opts.width;
   const H = opts.height;
@@ -732,19 +762,42 @@ export async function renderStill(opts: StillOptions): Promise<Buffer> {
   <rect width="${W}" height="${H}" fill="url(#bg)"/>`;
   let body = "";
   if (!opts.bare) {
-    // The prompt, centred and sized to fit the motion-safe area (bold DejaVu runs ~0.62em a
-    // character; 0.64 leaves room for wide words).
+    // Text is sized to fit the motion-safe area (bold DejaVu runs ~0.62em a character; 0.64
+    // leaves room for wide words).
+    const card = cardText(opts.prompt || "Untitled");
     const safeW = W * MOTION_SAFE_AREA;
     const safeH = H * MOTION_SAFE_AREA;
-    const fontSize = Math.max(12, Math.round(Math.min(unit * 0.055, safeW / (28 * 0.62))));
-    const maxChars = Math.max(10, Math.floor(safeW / (fontSize * 0.64)));
-    const lineH = Math.round(fontSize * 1.15);
-    const lines = wrapWords(opts.prompt || "Untitled", maxChars, clamp(Math.floor((safeH * 0.92) / lineH), 2, 7));
-    const top = Math.round(H / 2 - (lines.length * lineH) / 2 + fontSize * 0.8);
+    const safeBottom = (H + safeH) / 2;
+    const line = (l: string, y: number, size: number) =>
+      `<text x="${Math.round(W / 2)}" y="${Math.round(y)}" font-size="${size}" font-weight="700" letter-spacing="-0.5" text-anchor="middle" fill="#F3EEE6">${escapeXml(l)}</text>`;
+    let text: string;
+    if (card.heading) {
+      // A Director shot: framing above, action below, and the middle left clear for the title
+      // the editor draws over a film's opening shot (0.085 of the short side a line, centred;
+      // the band fits two lines).
+      const band = unit * 0.11;
+      const fontSize = Math.max(12, Math.round(Math.min(unit * 0.045, safeW / (30 * 0.62))));
+      const maxChars = Math.max(10, Math.floor(safeW / (fontSize * 0.64)));
+      const lineH = Math.round(fontSize * 1.12);
+      const first = H / 2 + band + fontSize * 0.8;
+      const lines = wrapWords(card.text, maxChars, clamp(Math.floor((safeBottom - H / 2 - band) / lineH), 1, 6));
+      const headSize = Math.max(10, Math.round(fontSize * 0.62));
+      const headChars = Math.max(8, Math.floor(safeW / (headSize * 0.74)));
+      const head = card.heading.toUpperCase();
+      const heading = head.length > headChars ? `${head.slice(0, headChars - 1).trimEnd()}…` : head;
+      text =
+        `<text x="${Math.round(W / 2)}" y="${Math.round(H / 2 - band - headSize * 0.4)}" font-size="${headSize}" font-weight="700" letter-spacing="${(headSize * 0.08).toFixed(1)}" text-anchor="middle" fill="#FFB054" fill-opacity="0.9">${escapeXml(heading)}</text>` +
+        lines.map((l, i) => line(l, first + i * lineH, fontSize)).join("");
+    } else {
+      // Anything else: the prompt, centred.
+      const fontSize = Math.max(12, Math.round(Math.min(unit * 0.055, safeW / (28 * 0.62))));
+      const maxChars = Math.max(10, Math.floor(safeW / (fontSize * 0.64)));
+      const lineH = Math.round(fontSize * 1.15);
+      const lines = wrapWords(card.text, maxChars, clamp(Math.floor((safeH * 0.92) / lineH), 2, 7));
+      const top = H / 2 - (lines.length * lineH) / 2 + fontSize * 0.8;
+      text = lines.map((l, i) => line(l, top + i * lineH, fontSize)).join("");
+    }
     const small = Math.max(10, Math.round(unit * 0.026));
-    const text = lines
-      .map((l, i) => `<text x="${Math.round(W / 2)}" y="${top + i * lineH}" font-size="${fontSize}" font-weight="700" letter-spacing="-0.5" text-anchor="middle" fill="#F3EEE6">${escapeXml(l)}</text>`)
-      .join("");
     const slate = opts.caption ? escapeXml([opts.caption.slate, opts.caption.slateRight].filter(Boolean).join("   ")) : "";
     body = `
   <rect x="${pad}" y="${pad}" width="${Math.round(unit * 0.012)}" height="${Math.round(unit * 0.012)}" fill="#FFB054"/>
