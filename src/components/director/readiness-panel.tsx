@@ -32,6 +32,8 @@ export function ReadinessPanel({
   minutes,
   formatId,
   qualityTier,
+  music,
+  dialogue,
   className,
   onData,
 }: {
@@ -39,17 +41,28 @@ export function ReadinessPanel({
   minutes: number;
   formatId?: string | null;
   qualityTier?: "draft" | "standard" | "premium";
+  /** false when the production is made without a score / without spoken dialogue. */
+  music?: boolean;
+  dialogue?: boolean;
   className?: string;
   /**
    * Lets the parent show the estimate / a hint on its primary button. `pending` is true until the
    * first answer (or error) arrives; after that, changing the inputs keeps the last answer until
-   * the new one is in, so numbers update in place instead of blinking.
+   * the new one is in (`stale` meanwhile), so numbers update in place instead of blinking.
    */
-  onData?: (d: ReadinessDTO | null, pending: boolean) => void;
+  onData?: (d: ReadinessDTO | null, pending: boolean, stale: boolean) => void;
 }) {
   const params = React.useMemo(
-    () => ({ mode, minutes: Math.max(0.2, Math.round(minutes * 10) / 10), ...(formatId ? { formatId } : {}), ...(qualityTier ? { qualityTier } : {}) }),
-    [mode, minutes, formatId, qualityTier],
+    () => ({
+      mode,
+      // A 15 s film is 0.25 min: keep that precision so short films are priced as short.
+      minutes: Math.max(0.25, Math.round(minutes * 1000) / 1000),
+      ...(formatId ? { formatId } : {}),
+      ...(qualityTier ? { qualityTier } : {}),
+      ...(music === false ? { music: false } : {}),
+      ...(dialogue === false ? { dialogue: false } : {}),
+    }),
+    [mode, minutes, formatId, qualityTier, music, dialogue],
   );
   const q = useQuery({
     queryKey: qk.readiness(params),
@@ -60,10 +73,11 @@ export function ReadinessPanel({
   });
   const data = q.data;
   const pending = q.isPending;
+  const stale = q.isPlaceholderData;
 
   React.useEffect(() => {
-    onData?.(data ?? null, pending);
-  }, [data, pending, onData]);
+    onData?.(data ?? null, pending, stale);
+  }, [data, pending, stale, onData]);
 
   return (
     <section className={cn("rounded-[6px] border border-border bg-surface", className)} aria-label="Production readiness">
@@ -73,7 +87,7 @@ export function ReadinessPanel({
           <p className="mt-0.5 text-[12.5px] text-muted">The model behind every step, and what to add so nothing falls back to an offline preview.</p>
         </div>
         {data ? (
-          <dl className="flex gap-5 text-right">
+          <dl className={cn("flex gap-5 text-right transition-opacity", stale && "opacity-50")} aria-busy={stale}>
             <div>
               <dt className="text-[11.5px] text-subtle">Estimated cost</dt>
               <dd className="t-data text-[15px] font-semibold">{formatCredits(data.estimate.credits)} credits</dd>

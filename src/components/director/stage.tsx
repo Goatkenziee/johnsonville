@@ -136,7 +136,13 @@ function Assembling({ state, episode, onWatchAired }: { state: ProductionStateDT
         <span className="rounded-[3px] bg-black/70 px-2 py-1 text-xs font-medium text-fg">
           Episode {episode.index + 1}
           {focus ? `, shot ${focus.index + 1} of ${shots.length}` : ""}
-          {focus && focus.status !== "ready" ? <span className="ml-2 text-muted">{shotStatusText(focus)}</span> : null}
+          {focus && focus.status !== "ready" ? (
+            <>
+              {/* The gap is visual only; screen readers would run "12" into "Shooting". */}
+              <span className="sr-only">, </span>
+              <span className="ml-2 text-muted">{shotStatusText(focus)}</span>
+            </>
+          ) : null}
         </span>
         <span className="rounded-[3px] bg-black/70 px-2 py-1 text-xs text-accent">{episode.stage}</span>
       </div>

@@ -4,8 +4,8 @@ import { keyFromSegments, serveSignedFile } from "@/server/assets/files";
 type Ctx = { params: Promise<{ key: string[] }> };
 
 /**
- * GET/HEAD /api/files/<key>?exp=&sig= — signed blob URLs for local storage (S3 storage
- * hands out presigned URLs instead). The HMAC in `sig` is the authorization: no session
+ * GET/HEAD /api/files/<key>?exp=&sig= — signed blob URLs for local storage, and for S3 when
+ * S3_SERVE_VIA_APP is set (otherwise S3 hands out presigned URLs). The HMAC in `sig` is the authorization: no session
  * needed, so <img>/<video> tags and providers can fetch it.
  */
 async function handle(req: Request, ctx: Ctx): Promise<Response> {

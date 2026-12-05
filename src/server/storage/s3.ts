@@ -16,6 +16,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/server/env";
+import { appSignedFileUrl } from "./local";
 import type { PutOptions, StorageDriver, StorageStat } from "./types";
 
 export class S3Storage implements StorageDriver {
@@ -126,6 +127,7 @@ export class S3Storage implements StorageDriver {
   async signedUrl(key: string, expiresInSec = 7 * 24 * 3600): Promise<string> {
     const pub = this.publicUrl(key);
     if (pub) return pub;
+    if (env.S3_SERVE_VIA_APP) return appSignedFileUrl(key, expiresInSec);
     return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
       expiresIn: Math.min(expiresInSec, 7 * 24 * 3600),
     });

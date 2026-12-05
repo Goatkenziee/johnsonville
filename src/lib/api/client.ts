@@ -200,7 +200,7 @@ export const api = {
   /** Start a production that follows the format; `body` overrides any production input (prompt required). */
   produceFormat: (id: string, body: Partial<CreateProductionInput> & { prompt: string }) =>
     http.post<ProductionSummaryDTO>(`/formats/${encodeURIComponent(id)}/produce`, body),
-  readiness: (q?: { mode?: "film" | "series" | "short"; minutes?: number; formatId?: string; qualityTier?: "draft" | "standard" | "premium" }) =>
+  readiness: (q?: { mode?: "film" | "series" | "short"; minutes?: number; formatId?: string; qualityTier?: "draft" | "standard" | "premium"; music?: boolean; dialogue?: boolean }) =>
     http.get<ReadinessDTO>("/readiness", q),
 
   // editor

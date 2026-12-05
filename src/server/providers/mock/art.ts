@@ -417,7 +417,16 @@ export interface StillOptions {
   /** Film grain strength 0..1 (default 0.5). */
   grain?: number;
   format?: "jpeg" | "png";
+  /** Background only, no text or labels: a tint plate to blend into another image. */
+  bare?: boolean;
 }
+
+/**
+ * Share of each dimension, centred, that every mock camera move keeps in view: pans at 1.25x
+ * and whip pans at 1.3x sweep across the frame, snap zooms reach 1.6x (see motion.ts). Card
+ * text stays inside it, so animating a card never cuts the prompt off.
+ */
+export const MOTION_SAFE_AREA = 0.54;
 
 function sceneSvg(opts: StillOptions, scene: SceneSpec): string {
   const W = opts.width;
@@ -719,25 +728,33 @@ export async function renderStill(opts: StillOptions): Promise<Buffer> {
   const b = mixHex("#050505", secondary, 0.14);
   const unit = Math.min(W, H);
   const pad = Math.round(unit * 0.075);
-  const fontSize = Math.max(14, Math.round(unit * (W >= H ? 0.064 : 0.07)));
-  const maxChars = Math.max(12, Math.floor((W - pad * 2) / (fontSize * 0.62)));
-  const lines = wrapWords(opts.prompt || "Untitled", maxChars, 4);
-  const lineH = Math.round(fontSize * 1.12);
-  const blockH = lines.length * lineH;
-  const top = Math.round(H / 2 - blockH / 2 + fontSize * 0.8);
-  const small = Math.max(10, Math.round(unit * 0.026));
-  const text = lines
-    .map((l, i) => `<text x="${pad}" y="${top + i * lineH}" font-size="${fontSize}" font-weight="700" letter-spacing="-0.5" fill="#F3EEE6">${escapeXml(l)}</text>`)
-    .join("");
-  const slate = opts.caption ? escapeXml([opts.caption.slate, opts.caption.slateRight].filter(Boolean).join("   ")) : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
-  <rect width="${W}" height="${H}" fill="url(#bg)"/>
+  const background = `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#bg)"/>`;
+  let body = "";
+  if (!opts.bare) {
+    // The prompt, centred and sized to fit the motion-safe area (bold DejaVu runs ~0.62em a
+    // character; 0.64 leaves room for wide words).
+    const safeW = W * MOTION_SAFE_AREA;
+    const safeH = H * MOTION_SAFE_AREA;
+    const fontSize = Math.max(12, Math.round(Math.min(unit * 0.055, safeW / (28 * 0.62))));
+    const maxChars = Math.max(10, Math.floor(safeW / (fontSize * 0.64)));
+    const lineH = Math.round(fontSize * 1.15);
+    const lines = wrapWords(opts.prompt || "Untitled", maxChars, clamp(Math.floor((safeH * 0.92) / lineH), 2, 7));
+    const top = Math.round(H / 2 - (lines.length * lineH) / 2 + fontSize * 0.8);
+    const small = Math.max(10, Math.round(unit * 0.026));
+    const text = lines
+      .map((l, i) => `<text x="${Math.round(W / 2)}" y="${top + i * lineH}" font-size="${fontSize}" font-weight="700" letter-spacing="-0.5" text-anchor="middle" fill="#F3EEE6">${escapeXml(l)}</text>`)
+      .join("");
+    const slate = opts.caption ? escapeXml([opts.caption.slate, opts.caption.slateRight].filter(Boolean).join("   ")) : "";
+    body = `
   <rect x="${pad}" y="${pad}" width="${Math.round(unit * 0.012)}" height="${Math.round(unit * 0.012)}" fill="#FFB054"/>
   <text x="${pad + Math.round(unit * 0.03)}" y="${pad + Math.round(small * 0.95)}" font-size="${small}" font-weight="600" fill="#A9A298" font-family="DejaVu Sans, Arial, sans-serif">Offline preview</text>
   <g font-family="DejaVu Sans, Arial, sans-serif">${text}</g>
   <text x="${pad}" y="${H - pad}" font-size="${small}" fill="#968F85" font-family="DejaVu Sans, Arial, sans-serif">${slate || "Add a provider key for real renders"}</text>
-  <text x="${W - pad}" y="${H - pad}" font-size="${small}" fill="#968F85" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif">${W}×${H}</text>
+  <text x="${W - pad}" y="${H - pad}" font-size="${small}" fill="#968F85" text-anchor="end" font-family="DejaVu Sans, Arial, sans-serif">${W}×${H}</text>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  ${background}${body}
 </svg>`;
   const img = sharp(Buffer.from(svg), { density: 72 }).resize(W, H, { fit: "fill" });
   return opts.format === "png" ? img.png({ compressionLevel: 6 }).toBuffer() : img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();

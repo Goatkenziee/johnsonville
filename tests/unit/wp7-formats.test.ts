@@ -226,6 +226,22 @@ describe("production with formatId", () => {
     await expect(director.createProduction(USER, createProductionSchema.parse({ prompt: "x y z", formatId: "fmt_missing" }))).rejects.toThrow(/not found/i);
   });
 
+  it("names an untitled film from its prompt offline, and keeps a title the user gave", async () => {
+    const { createProductionSchema } = await import("@/lib/director/schema");
+    const untitled = await director.createProduction(USER, createProductionSchema.parse({ prompt: "A night bus driver keeps picking up the same passenger, who always gets off at a stop that does not exist" }));
+    await stop(untitled.id);
+    const fresh = (await store.loadProduction(untitled.id))!;
+    expect(fresh.title).toBe("Untitled production");
+    const bible = await planner.planBible(fresh, { linked: [], images: [] });
+    expect(bible.title).not.toMatch(/untitled/i);
+    expect(bible.title.toLowerCase()).toMatch(/passenger|bus|stop/);
+
+    const titled = await director.createProduction(USER, createProductionSchema.parse({ prompt: "A lighthouse keeper finds a door in the sea", title: "Saltwater Door" }));
+    await stop(titled.id);
+    const named = await planner.planBible((await store.loadProduction(titled.id))!, { linked: [], images: [] });
+    expect(named.title).toBe("Saltwater Door");
+  });
+
   it("applies caption flags from the spec", async () => {
     const { applyFormatToSettings } = await import("@/server/formats");
     const { productionSettingsSchema } = await import("@/lib/director/schema");
@@ -293,5 +309,33 @@ describe("readiness", () => {
     expect(narrated.steps.find((s) => s.key === "voices")!.required).toBe(true);
     expect(silent.formatId).toBe("builtin:beat-canvas");
     await expect(readiness.computeReadiness(USER, { mode: "short", formatId: "fmt_nope" })).rejects.toThrow(/not found/i);
+  });
+
+  it("prices a 15 s film as 15 s", async () => {
+    const quarter = await readiness.computeReadiness(USER, { mode: "short", minutes: 0.25 });
+    const half = await readiness.computeReadiness(USER, { mode: "short", minutes: 0.5 });
+    expect(quarter.minutes).toBe(0.25);
+    expect(quarter.estimate.credits).toBeGreaterThan(0);
+    expect(quarter.estimate.credits).toBeLessThan(half.estimate.credits);
+  });
+
+  it("drops music and speech from the plan and the price when they are switched off", async () => {
+    const full = await readiness.computeReadiness(USER, { mode: "film", minutes: 1 });
+    const noMusic = await readiness.computeReadiness(USER, { mode: "film", minutes: 1, music: false });
+    const silent = await readiness.computeReadiness(USER, { mode: "film", minutes: 1, dialogue: false });
+    const step = (r: typeof full, key: string) => r.steps.find((s) => s.key === key)!;
+
+    expect(step(full, "music").required).toBe(true);
+    expect(step(noMusic, "music").required).toBe(false);
+    expect(step(noMusic, "music").why).toMatch(/^Turned off for this production/);
+    expect(noMusic.estimate.credits).toBeLessThan(full.estimate.credits);
+
+    for (const key of ["dialogue", "voices", "lipsync"]) {
+      expect(step(full, key).required, key).toBe(true);
+      expect(step(silent, key).required, key).toBe(false);
+      expect(step(silent, key).why, key).toMatch(/^Turned off for this production/);
+    }
+    expect(step(silent, "music").required).toBe(true);
+    expect(silent.estimate.credits).toBeLessThan(full.estimate.credits);
   });
 });

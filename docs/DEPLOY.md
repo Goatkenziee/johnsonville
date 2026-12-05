@@ -84,11 +84,17 @@ the web service, set `WORKER_MODE=external`, remove the disk, and add a Backgrou
 ## Docker Compose (any VPS)
 
 ```bash
-cp .env.example .env    # add keys (optional)
+cp .env.example .env
+# In .env set BETTER_AUTH_SECRET (48+ random characters) and MINIO_ROOT_PASSWORD, e.g. from
+#   openssl rand -base64 36
+# then add provider keys (optional).
 docker compose up --build -d
 ```
 
-Runs Postgres, MinIO (S3), the web app on :3000 and two workers.
+Runs Postgres, MinIO (S3), the web app on :3000 and two workers. Compose refuses to start
+until both secrets are set, so no deployment runs on a shared default password. MinIO's
+ports listen on this machine only, and media reaches browsers through the app's signed
+`/api/files` links (`S3_SERVE_VIA_APP=true`), so set `APP_URL` to the address people use.
 
 ## Webhooks and callbacks
 

@@ -1,5 +1,5 @@
 # Production-like local stack: Postgres + MinIO (S3) + web + 2 workers.
-#   cp .env.example .env   # add provider keys (optional)
+#   cp .env.example .env   # set BETTER_AUTH_SECRET and MINIO_ROOT_PASSWORD (required), add provider keys
 #   docker compose up --build
 services:
   postgres:
@@ -18,16 +18,20 @@ services:
     image: minio/minio:latest
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minio
-      MINIO_ROOT_PASSWORD: minio-secret
-    ports: ["9000:9000", "9001:9001"]
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    # Bound to this machine only: the app reaches MinIO over the compose network.
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
     volumes: [miniodata:/data]
 
   minio-init:
     image: minio/mc:latest
     depends_on: [minio]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
     entrypoint: >
-      /bin/sh -c "until mc alias set local http://minio:9000 minio minio-secret; do sleep 1; done;
+      /bin/sh -c "until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD}; do sleep 1; done;
       mc mb -p local/cutprint; exit 0"
 
   web:
@@ -39,12 +43,15 @@ services:
       S3_BUCKET: cutprint
       S3_ENDPOINT: http://minio:9000
       S3_REGION: us-east-1
-      S3_ACCESS_KEY_ID: minio
-      S3_SECRET_ACCESS_KEY: minio-secret
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minio}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       S3_FORCE_PATH_STYLE: "true"
+      # Browsers can't reach minio:9000, so media is served through the app's signed URLs.
+      S3_SERVE_VIA_APP: "true"
       WORKER_MODE: external
       APP_URL: ${APP_URL:-http://localhost:3000}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me-to-a-long-random-string-0123456789}
+      # No default: a guessable secret would let anyone forge sign-in sessions.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env (48+ random characters)}
     ports: ["3000:3000"]
     depends_on:
       postgres: { condition: service_healthy }

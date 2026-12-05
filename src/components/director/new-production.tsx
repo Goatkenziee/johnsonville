@@ -104,8 +104,8 @@ export function NewProduction() {
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   /** Server-side estimate from the readiness panel (the models that will actually run each step). */
-  const [readiness, setReadiness] = React.useState<{ data: ReadinessDTO | null; pending: boolean }>({ data: null, pending: true });
-  const onReadiness = React.useCallback((data: ReadinessDTO | null, pending: boolean) => setReadiness({ data, pending }), []);
+  const [readiness, setReadiness] = React.useState<{ data: ReadinessDTO | null; pending: boolean; stale: boolean }>({ data: null, pending: true, stale: false });
+  const onReadiness = React.useCallback((data: ReadinessDTO | null, pending: boolean, stale: boolean) => setReadiness({ data, pending, stale }), []);
 
   const characters = useQuery({ queryKey: qk.characters, queryFn: api.characters, retry: false });
   const videoModels = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000 });
@@ -143,7 +143,9 @@ export function NewProduction() {
     // Until the server answers, show "Calculating…" instead of a rough figure that then jumps.
     const waiting = !chosen && fromServer === null && readiness.pending;
     const perEpisode = fromServer ?? Math.round(video + overhead);
-    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null, waiting };
+    // The last answer stays up while a new one loads: shown dimmed, marked as updating.
+    const updating = fromServer !== null && readiness.stale;
+    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null, waiting, updating };
   }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes, readiness]);
 
   const budgetNum = budget.trim() ? Math.max(0, Math.floor(Number(budget))) : null;
@@ -419,9 +421,10 @@ export function NewProduction() {
               <p className="text-xs font-medium text-muted">Estimated cost</p>
               {estimate && !estimate.waiting ? (
                 <>
-                  <p className="t-data mt-1 text-[32px] font-semibold leading-none text-accent">
+                  <p className={cn("t-data mt-1 text-[32px] font-semibold leading-none text-accent transition-opacity", estimate.updating && "opacity-50")} aria-busy={estimate.updating}>
                     {formatCredits(estimate.total ?? estimate.perEpisode)}
                     <span className="ml-1.5 text-sm font-medium text-muted">credits{mode === "infinite" ? " per episode" : mode === "series" ? " in total" : ""}</span>
+                    {estimate.updating ? <span className="ml-2 text-xs font-medium text-muted" aria-live="polite">Updating…</span> : null}
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-subtle">
                     {mode === "series" ? `About ${formatCredits(estimate.perEpisode)} per episode. ` : ""}
@@ -453,7 +456,15 @@ export function NewProduction() {
               Planning costs nothing. <span className="whitespace-nowrap">Ctrl+Enter</span> to submit.
             </p>
           </div>
-          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} onData={onReadiness} />
+          <ReadinessPanel
+            className="mt-1"
+            mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"}
+            minutes={(Number(length) || 60) / 60}
+            qualityTier={tier}
+            music={audio.music}
+            dialogue={audio.dialogue}
+            onData={onReadiness}
+          />
         </aside>
       </div>
     </form>
