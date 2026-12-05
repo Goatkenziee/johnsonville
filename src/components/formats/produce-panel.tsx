@@ -23,6 +23,11 @@ export function ProducePanel({ format }: { format: FormatDTO }) {
   const [premise, setPremise] = React.useState("");
   const [episodes, setEpisodes] = React.useState("6");
   const [data, setData] = React.useState<ReadinessDTO | null>(null);
+  const [stale, setStale] = React.useState(false);
+  const onReadiness = React.useCallback((d: ReadinessDTO | null, _pending: boolean, isStale: boolean) => {
+    setData(d);
+    setStale(isStale);
+  }, []);
 
   const lengths = React.useMemo(() => Array.from(new Set([...LENGTHS, typical])).sort((a, b) => a - b), [typical]);
   const rMode: ReadinessMode = mode === "one_shot" ? (seconds <= 90 ? "short" : "film") : "series";
@@ -45,7 +50,8 @@ export function ProducePanel({ format }: { format: FormatDTO }) {
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Could not start the production."),
   });
 
-  const credits = data ? Math.round(data.estimate.credits) : null;
+  // No price on the button while a changed choice is being re-estimated.
+  const credits = data && !stale ? Math.round(data.estimate.credits) : null;
 
   return (
     <div className="space-y-1">
@@ -114,7 +120,7 @@ export function ProducePanel({ format }: { format: FormatDTO }) {
         </div>
       </section>
 
-      <ReadinessPanel mode={rMode} minutes={seconds / 60} formatId={format.id} qualityTier={tier} onData={setData} />
+      <ReadinessPanel mode={rMode} minutes={seconds / 60} formatId={format.id} qualityTier={tier} onData={onReadiness} />
 
       <Button
         variant="primary"

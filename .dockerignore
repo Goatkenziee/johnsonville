@@ -1,0 +1,16 @@
+# Keep the build context small and never copy local builds, data or secrets into the image.
+# (Railway and Render build from a clean git checkout; this matters for local docker build / compose.)
+.git
+node_modules
+.next
+.next-*
+data
+.env
+.env.*
+!.env.example
+*.log
+coverage
+playwright-report
+test-results
+tsconfig.tsbuildinfo
+.DS_Store

@@ -5,19 +5,19 @@
 # shared between services. See docs/DEPLOY.md.
 services:
   - type: web
-    name: everreel
+    name: cutprint
     runtime: docker
     plan: standard # 1 CPU / 2 GB. Use "pro" (2 CPU / 4 GB) for heavy rendering / long episodes.
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     disk:
-      name: everreel-data
+      name: cutprint-data
       mountPath: /data
       sizeGB: 25
     envVars:
       - key: DATABASE_URL
         fromDatabase:
-          name: everreel-db
+          name: cutprint-db
           property: connectionString
       - key: BETTER_AUTH_SECRET
         generateValue: true
@@ -71,6 +71,6 @@ services:
         sync: false
 
 databases:
-  - name: everreel-db
+  - name: cutprint-db
     plan: basic-256mb
-    databaseName: everreel
+    databaseName: cutprint

@@ -46,7 +46,11 @@ function ProviderCard({ c }: { c: CredentialDTO }) {
   const qc = useQueryClient();
   const [vals, setVals] = React.useState<Record<string, string>>({});
   const [testMsg, setTestMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
-  const refresh = () => void qc.invalidateQueries({ queryKey: qk.credentials });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: qk.credentials });
+    // An ElevenLabs key changes which voices the voice picker offers.
+    void qc.invalidateQueries({ queryKey: qk.voices });
+  };
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "That didn't work. Try again.");
   const missing = c.fields.filter((f) => !f.optional && !vals[f.key]?.trim());
   const save = useMutation({

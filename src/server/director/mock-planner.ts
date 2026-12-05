@@ -37,18 +37,152 @@ function slug(text: string): string {
       .slice(0, 24) || "character"
   );
 }
-function titleCase(text: string): string {
-  return text.replace(/\w\S*/g, (w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase());
-}
 
 const STOP = new Set(["a", "an", "the", "of", "and", "or", "in", "on", "at", "to", "for", "with", "about", "who", "that", "is", "are", "into", "from", "by", "as", "her", "his", "their", "its", "make", "create", "movie", "film", "video", "story", "short"]);
 
-function keyPhrase(prompt: string, words = 5): string {
-  const tokens = prompt
-    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+const REQUEST_NOUNS = "film|movie|video|story|series|short|episode|documentary|trailer|ad|tale|clip|reel|cartoon|commercial|animation|anime|show|sitcom|drama|thriller|comedy";
+const REQUEST_ADJECTIVES =
+  "short|feature|feature-length|animated|anime|silent|music|little|quick|cinematic|funny|scary|dramatic|epic|new|original|live-action|dark|sci-fi|horror|romantic|documentary";
+/**
+ * The request around the story: "Make a short film about a robot who paints" -> "a robot who
+ * paints", "Please write a documentary series about…", "I'd like a 30 second video about:\n…".
+ * Every part is literal words plus required spaces, so it cannot backtrack badly.
+ */
+const REQUEST = new RegExp(
+  String.raw`^\s*(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:i(?:'d|\s+would)\s+like\s+(?:you\s+to\s+|to\s+)?|i\s+(?:want|need)\s+(?:you\s+to\s+|to\s+)?)?` +
+    String.raw`(?:(?:make|create|write|generate|produce|shoot|direct|tell|do|animate|draft)\s+)?(?:me\s+|us\s+)?(?:an?\s+|the\s+|some\s+)?` +
+    String.raw`(?:\d+(?:[.,]\d+)?[-\s]?(?:seconds?|secs?|minutes?|mins?|episodes?|parts?)(?:[-\s]long)?\s+)?` +
+    String.raw`(?:(?:${REQUEST_ADJECTIVES})\s+)*(?:(?:${REQUEST_NOUNS})s?\s+)?(?:${REQUEST_NOUNS})s?` +
+    String.raw`\s*(?:about|of|where|in which|on|following|set in|for|showing|called)\s*:?\s+`,
+  "i",
+);
+
+/** Words whose trailing period does not end a sentence ("Dr. Chen", "Mrs. Patel"). */
+const ABBREVIATIONS = new Set(["mr", "mrs", "ms", "dr", "st", "jr", "sr", "prof", "vs", "etc", "mt", "ft", "capt", "gen", "lt", "sgt", "col", "rev", "hon", "inc", "ltd", "co", "no", "fig", "approx", "dept", "est"]);
+
+/**
+ * The first sentence. A period ends it only when a space follows and it is not part of an
+ * abbreviation ("Dr.", "a.m.", "U.S.", "J."), and CJK full stops (。！？) always end it.
+ */
+function firstSentence(text: string): string {
+  const s = text.trim();
+  const ends = /[.!?…]+|[。！？]/g;
+  let m: RegExpExecArray | null;
+  while ((m = ends.exec(s))) {
+    const end = m.index + m[0].length;
+    if (/[。！？]/.test(m[0])) return s.slice(0, end);
+    const rest = s.slice(end);
+    if (rest && !/^\s/.test(rest)) continue; // "3.5", "U.S." before its last dot
+    if (/^\s*\p{Ll}/u.test(rest)) continue; // the next word is lowercase, so the sentence goes on
+    if (m[0] === ".") {
+      const word = (s.slice(0, m.index).match(/(\S+)$/)?.[1] ?? "").replace(/^[("'“‘]+/, "");
+      if (word.length === 1 && /\p{L}/u.test(word)) continue; // an initial: "J. Smith"
+      if (word.includes(".") || ABBREVIATIONS.has(word.toLowerCase())) continue; // "a.m.", "Dr."
+    }
+    return s.slice(0, end);
+  }
+  return s;
+}
+
+/** The story part of the prompt: the request phrasing and a "the following story:" line removed. */
+function storyText(prompt: string): string {
+  const lines = prompt.replace(REQUEST, "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 1 && lines[0]!.endsWith(":")) lines.shift();
+  return lines[0] ?? "";
+}
+
+function storySentence(prompt: string): string {
+  return firstSentence(storyText(prompt));
+}
+
+const ARTICLES = new Set(["a", "an", "the", "her", "his", "their", "its", "my", "our"]);
+const PLACE_WORDS = new Set(["in", "on", "at", "of", "under", "beneath", "below", "above", "over", "beyond", "behind", "inside", "from", "into", "through", "across", "near", "between"]);
+const SMALL_WORDS = new Set(["a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "but", "with", "by", "from", "into", "as"]);
+const RELATIVE_WORDS = new Set(["who", "that", "which", "whose", "whom"]);
+
+function headlineCase(words: string[]): string {
+  return words
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
+      return /[A-Z]/.test(w.slice(1)) ? w[0]!.toUpperCase() + w.slice(1) : w[0]!.toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+/** Words of a clause; keeps the dots of "U.S." and "Dr." and drops other punctuation. */
+function titleWords(clause: string): string[] {
+  return clause
+    .replace(/[^\p{L}\p{N}\s'.-]/gu, " ")
     .split(/\s+/)
-    .filter((t) => t && !STOP.has(t.toLowerCase()));
-  return tokens.slice(0, words).join(" ") || "Untitled";
+    .map((w) => {
+      const bare = w.replace(/^\.+|\.+$/g, "");
+      const keepDot = /\p{L}\.\p{L}/u.test(bare) || ABBREVIATIONS.has(bare.toLowerCase()) || /^\p{Lu}$/u.test(bare); // "U.S.", "Dr.", "J."
+      return keepDot && w.endsWith(".") ? `${bare}.` : bare;
+    })
+    .filter(Boolean);
+}
+
+/**
+ * A short title from the prompt without an LLM: the last noun phrase of the first clause
+ * ("A night bus driver keeps picking up the same passenger" -> "The Same Passenger",
+ * "A lighthouse keeper finds a door in the sea" -> "A Door in the Sea"), or the clause itself
+ * when it is short. Scripts written without spaces (Chinese, Japanese) use the first clause.
+ */
+export function storyTitle(prompt: string): string {
+  const sentence = storySentence(prompt);
+  const clause = sentence.split(/[,;:!?。！？，、；：]|\s[-–—]\s/)[0] ?? "";
+  const words = titleWords(clause);
+  const isArticle = (w: string) => ARTICLES.has(w.toLowerCase());
+  const contentWords = (ws: string[]) => ws.filter((w) => !isArticle(w) && !SMALL_WORDS.has(w.toLowerCase())).length;
+  let start = -1;
+  for (let i = words.length - 1; i > 0; i--) {
+    if (isArticle(words[i]!)) {
+      start = i;
+      break;
+    }
+  }
+  let phrase = start > 0 ? words.slice(start) : [];
+  // "a door in the sea": keep the thing the place belongs to, when that stays short.
+  if (start >= 2 && PLACE_WORDS.has(words[start - 1]!.toLowerCase())) {
+    let owner = -1;
+    for (let j = start - 2; j > 0; j--) {
+      if (isArticle(words[j]!)) {
+        owner = j;
+        break;
+      }
+    }
+    if (owner > 0) {
+      const extended = words.slice(owner);
+      const ownerPhrase = words.slice(owner, start - 1); // "the last bakery" of "the last bakery in a flooded city"
+      if (extended.length <= 6) phrase = extended;
+      else if (ownerPhrase.length <= 6 && contentWords(ownerPhrase) >= 2) phrase = ownerPhrase;
+    }
+  }
+  // "the forgotten engineers who built the dam": a one-word object is weaker than the subject.
+  if (phrase.length && contentWords(phrase) < 2) {
+    const rel = words.findIndex((w, i) => i >= 2 && RELATIVE_WORDS.has(w.toLowerCase()));
+    if (rel >= 2 && rel <= 6 && isArticle(words[0]!)) phrase = words.slice(0, rel);
+  }
+  if (phrase.length >= 2 && phrase.length <= 6) return headlineCase(phrase);
+  if (words.length === 1 && words[0]!.length > 24) return words[0]!.slice(0, 24); // a clause with no spaces
+  if (words.length >= 1 && words.length <= 6) return headlineCase(words);
+  const keywords = titleWords(sentence || prompt).filter((w) => !STOP.has(w.toLowerCase()));
+  return keywords.length ? headlineCase(keywords.slice(0, 5)) : "Untitled";
+}
+
+/** The prompt as one plain sentence, used as the offline logline. */
+export function storyLogline(prompt: string): string {
+  let s = storySentence(prompt).replace(/\s+/g, " ").replace(/\s*:$/, "");
+  if (s.length > 220) {
+    const cut = s.slice(0, 220);
+    const space = cut.search(/\s\S*$/);
+    // Back up to a word boundary only when one is near the end: scripts without spaces have none.
+    s = `${space > 180 ? cut.slice(0, space) : cut}…`;
+  }
+  if (!s) return "An original story.";
+  s = s[0]!.toUpperCase() + s.slice(1);
+  return /[.!?…。！？]$/.test(s) ? s : `${s}.`;
 }
 
 const NAMES_F = ["Mira", "Ada", "Noor", "Elena", "June", "Sana", "Ines", "Kaia"];
@@ -97,8 +231,8 @@ export function mockBible(input: {
   formatSpec?: FormatSpec | null;
 }): StoryBible {
   const seed = hash(input.prompt);
-  const phrase = keyPhrase(input.prompt);
-  const title = input.title?.trim() || titleCase(phrase).slice(0, 80);
+  const title = input.title?.trim() || storyTitle(input.prompt).slice(0, 80);
+  const logline = storyLogline(input.prompt);
   const used = new Set<string>();
   const characters: StoryBible["characters"] = input.linked.slice(0, 4).map((c, i) => {
     let key = slug(c.name);
@@ -135,7 +269,7 @@ export function mockBible(input: {
   const locations: StoryBible["locations"] = [
     {
       key: "main",
-      name: `${titleCase(keyPhrase(input.prompt, 3))} — the heart of it`,
+      name: "Main location",
       description: `The central setting of "${input.prompt.slice(0, 160)}": layered depth, practical lamps, textured walls and floor, lived-in set dressing`,
       timeOfDay: "golden hour",
     },
@@ -161,7 +295,7 @@ export function mockBible(input: {
   }
   return {
     title,
-    logline: `${characters[0]!.name} is pulled into ${phrase.toLowerCase()} and must decide what it is worth.`,
+    logline,
     genre: fmt?.genre ?? (input.format === "documentary" ? "documentary" : "drama"),
     tone: fmt?.narration.enabled ? fmt.narration.tone : "hopeful, intimate, with moments of wonder",
     themes: ["belonging", "courage", "change"],
@@ -182,7 +316,7 @@ export function mockBible(input: {
       ? { style: fmt.music.style, instrumentation: fmt.music.style, mood: `${fmt.music.intensity} intensity, ${fmt.genre}`, tempoBpm: fmt.music.intensity === "high" ? 120 : fmt.music.intensity === "medium" ? 96 : 76 }
       : { style: "modern cinematic", instrumentation: "felt piano, warm strings, soft synth pads", mood: "wistful building to hopeful", tempoBpm: 84 },
     seriesArc: {
-      premise: fmt ? `${title}: ${fmt.loglinePattern}` : `${title}: each chapter brings ${characters[0]!.name} closer to the truth behind ${phrase.toLowerCase()}.`,
+      premise: fmt ? `${title}: ${fmt.loglinePattern}` : `${logline} Each chapter brings ${characters[0]!.name} closer to the truth.`,
       endless,
       plannedEpisodes: input.mode === "one_shot" ? 1 : (input.maxEpisodes ?? (endless ? undefined : 3)),
     },

@@ -107,38 +107,61 @@ export interface EditContext {
 }
 
 /**
- * Restyle / edit: the source (or a prompt plate) graded towards the prompt's scene with
- * up to two reference images inserted as feathered subjects.
+ * Up to three reference images as small framed thumbnails in the top-right corner: above the
+ * card's motion-safe text area, so they never cover the prompt (references are often offline
+ * cards themselves, and their text over the prompt would be unreadable).
+ */
+async function referenceThumbs(files: string[], width: number, height: number): Promise<OverlayOptions[]> {
+  const thumbH = Math.max(24, Math.round(Math.min(height * 0.12, width * 0.2)));
+  const gap = Math.max(4, Math.round(thumbH * 0.12));
+  const radius = Math.max(2, Math.round(thumbH * 0.08));
+  const top = Math.round(height * 0.09);
+  let right = width - Math.round(Math.min(width, height) * 0.075);
+  const out: OverlayOptions[] = [];
+  for (const file of files.slice(0, 3)) {
+    const size = await imageSize(file);
+    const thumbW = Math.round(thumbH * clamp(size.width / Math.max(1, size.height), 0.56, 1.78));
+    if (right - thumbW < width / 2) break;
+    const shape = (attrs: string) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${thumbW}" height="${thumbH}"><rect ${attrs} rx="${radius}"/></svg>`);
+    const data = await sharp(file)
+      .rotate()
+      .resize(thumbW, thumbH, { fit: "cover" })
+      .ensureAlpha()
+      .composite([
+        { input: shape(`width="${thumbW}" height="${thumbH}" fill="#fff"`), blend: "dest-in" },
+        { input: shape(`x="0.5" y="0.5" width="${thumbW - 1}" height="${thumbH - 1}" fill="none" stroke="#fff" stroke-opacity="0.35"`) },
+      ])
+      .png()
+      .toBuffer();
+    right -= thumbW;
+    out.push({ input: data, left: right, top });
+    right -= gap;
+  }
+  return out;
+}
+
+/**
+ * Restyle / edit. With a source: the source graded towards the prompt's colours (a bare tint
+ * plate, so no text lands on the source's own). Without one: a fresh card for the prompt.
+ * References show as thumbnails beside the card text rather than pasted over it.
  */
 export async function editImage(args: EditContext & { source: string | null; references: string[]; width: number; height: number }): Promise<EncodedImage> {
   const { width, height } = args;
-  const plate = await renderStill({ width, height, prompt: args.prompt, seed: args.seed, caption: null, grain: 0.25, format: "png" });
+  const overlays: OverlayOptions[] = [];
   let base: Buffer;
-  let subjects = args.references;
   if (args.source) {
+    const tint = await renderStill({ width, height, prompt: args.prompt, seed: args.seed, caption: null, bare: true, format: "png" });
     base = await sharp(await coverRaw(args.source, width, height))
-      .composite([{ input: plate, blend: "soft-light" }])
+      .composite([{ input: tint, blend: "soft-light" }])
       .modulate({ saturation: 1.12 })
       .png({ compressionLevel: 1 })
       .toBuffer();
-  } else if (args.references.length >= 2) {
-    // Last reference = environment (location plate), the others are inserted subjects.
-    const env = args.references[args.references.length - 1]!;
-    base = await sharp(await coverRaw(env, width, height)).composite([{ input: plate, blend: "soft-light" }]).png({ compressionLevel: 1 }).toBuffer();
-    subjects = args.references.slice(0, -1);
   } else {
-    base = plate;
+    // The card's footer carries the label, so the corner tag isn't drawn over it.
+    base = await renderStill({ width, height, prompt: args.prompt, seed: args.seed, caption: { slate: args.label }, format: "png" });
   }
-  const overlays: OverlayOptions[] = [];
-  const picked = subjects.slice(0, 2);
-  for (let i = 0; i < picked.length; i++) {
-    const h = Math.round(height * (picked.length > 1 ? 0.62 : 0.7));
-    const w = Math.round(Math.min(width * (picked.length > 1 ? 0.4 : 0.5), h * 0.9));
-    const el = await featheredElement(picked[i]!, w, h, "cover", 0.4);
-    const cx = picked.length > 1 ? width * (i === 0 ? 0.32 : 0.68) : width * 0.62;
-    overlays.push({ input: el.data, left: Math.round(clamp(cx - el.width / 2, 0, width - el.width)), top: Math.round(height - el.height - height * 0.04) });
-  }
-  overlays.push({ input: tagSvg(width, height, args.label), left: 0, top: 0 });
+  overlays.push(...(await referenceThumbs(args.references, width, height)));
+  if (args.source) overlays.push({ input: tagSvg(width, height, args.label), left: 0, top: 0 });
   return encode(sharp(base).composite(overlays), false);
 }
 
@@ -146,7 +169,8 @@ export async function editImage(args: EditContext & { source: string | null; ref
 export async function inpaintImage(args: EditContext & { source: string; mask: string | null; width: number; height: number }): Promise<EncodedImage> {
   const { width, height } = args;
   const base = await coverRaw(args.source, width, height);
-  const fill = await renderStill({ width, height, prompt: args.prompt, seed: args.seed, caption: null, grain: 0.3, format: "png" });
+  // A bare tint: card text clipped to the mask would read as stray fragments.
+  const fill = await renderStill({ width, height, prompt: args.prompt, seed: args.seed, caption: null, bare: true, format: "png" });
   // White = replace. Without a mask, repaint a soft central ellipse.
   const maskSource = args.mask
     ? sharp(args.mask).rotate().resize(width, height, { fit: "fill" }).blur(Math.max(1, Math.min(width, height) / 200))
@@ -191,7 +215,7 @@ export async function outpaintImage(args: EditContext & { source: string; aspect
   }
   cw = Math.round(cw / 2) * 2;
   ch = Math.round(ch / 2) * 2;
-  const plate = await renderStill({ width: cw, height: ch, prompt: args.prompt, seed: args.seed, caption: null, grain: 0.3, format: "png" });
+  const plate = await renderStill({ width: cw, height: ch, prompt: args.prompt, seed: args.seed, caption: null, bare: true, format: "png" });
   const background = await sharp(await coverRaw(args.source, cw, ch))
     .blur(Math.max(8, Math.min(cw, ch) / 30))
     .composite([{ input: plate, blend: "soft-light" }])

@@ -25,6 +25,12 @@ export function fileUrlSignature(key: string, exp: number): string {
   return sign(`file:${key}:${exp}`);
 }
 
+/** A signed URL served by this app's /api/files route (local storage, or S3 with S3_SERVE_VIA_APP). */
+export function appSignedFileUrl(key: string, expiresInSec = 7 * 24 * 3600): string {
+  const exp = stableExpiry(expiresInSec);
+  return `${env.APP_URL.replace(/\/$/, "")}/api/files/${encodeKey(key)}?exp=${exp}&sig=${fileUrlSignature(key, exp)}`;
+}
+
 export class LocalStorage implements StorageDriver {
   readonly name = "local" as const;
   private root: string;
@@ -107,9 +113,7 @@ export class LocalStorage implements StorageDriver {
   }
 
   async signedUrl(key: string, expiresInSec = 7 * 24 * 3600): Promise<string> {
-    const exp = stableExpiry(expiresInSec);
-    const sig = fileUrlSignature(key, exp);
-    return `${env.APP_URL.replace(/\/$/, "")}/api/files/${encodeKey(key)}?exp=${exp}&sig=${sig}`;
+    return appSignedFileUrl(key, expiresInSec);
   }
 
   async toLocalFile(key: string): Promise<{ path: string; cleanup: () => Promise<void> }> {

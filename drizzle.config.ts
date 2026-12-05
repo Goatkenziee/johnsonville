@@ -6,7 +6,7 @@ export default defineConfig({
   out: "./drizzle",
   dbCredentials: process.env.DATABASE_URL
     ? { url: process.env.DATABASE_URL }
-    : { url: "postgres://localhost:5432/everreel" },
+    : { url: "postgres://localhost:5432/cutprint" },
   strict: true,
   verbose: true,
 });

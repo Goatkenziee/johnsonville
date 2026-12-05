@@ -25,7 +25,7 @@ import {
   type ResolvedInput,
   type SubmitResult,
 } from "../types";
-import { renderStill } from "./art";
+import { cardText, renderStill } from "./art";
 import { planWordTimings, renderAmbience, renderMusic, renderSfx, synthesizeSpeech, type WordTiming } from "./audio";
 import {
   editDims,
@@ -83,7 +83,7 @@ function slateFor(req: ProviderRequest): string {
 }
 
 function overlayFor(req: ProviderRequest, text?: string): Overlay {
-  return { text: text ?? (req.prompt || req.model.name), slate: slateFor(req) };
+  return { text: text ?? (req.prompt ? cardText(req.prompt).text : req.model.name), slate: slateFor(req) };
 }
 
 function writeImage(ctx: RenderCtx, img: EncodedImage, index: number): Promise<ProviderOutput> {

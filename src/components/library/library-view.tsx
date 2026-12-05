@@ -358,7 +358,7 @@ function AssetTile({ a, selected, selecting, onToggle, onOpen }: { a: AssetDTO; 
         {a.kind === "audio" ? (
           <span className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-[6px] border border-border bg-surface p-3">
             <audio src={a.url} controls preload="none" className="w-full" onClick={(e) => e.stopPropagation()} />
-            <span className="truncate text-xs text-muted">{a.title ?? "Audio"}</span>
+            <span className="w-full truncate text-center text-xs text-muted">{a.title ?? "Audio"}</span>
           </span>
         ) : (
           <PrintFrame

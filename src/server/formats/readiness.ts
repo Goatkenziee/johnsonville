@@ -21,6 +21,10 @@ export interface ReadinessQuery {
   minutes?: number;
   formatId?: string | null;
   qualityTier?: QualityTier;
+  /** false: the production is made without a score. */
+  music?: boolean;
+  /** false: no spoken lines (no voices, narration or lip-sync), as the Director skips them. */
+  dialogue?: boolean;
 }
 
 const PROVIDERS_HREF = "/app/integrations#providers";
@@ -125,20 +129,23 @@ export async function computeReadiness(userId: string, q: ReadinessQuery): Promi
     if (!f) throw notFound("Format");
     spec = f.spec;
   }
-  const minutes = Math.min(180, Math.max(0.5, q.minutes ?? (q.mode === "film" ? 5 : spec ? spec.length.typicalSec / 60 : 1)));
+  const minutes = Math.min(180, Math.max(0.25, q.minutes ?? (q.mode === "film" ? 5 : spec ? spec.length.typicalSec / 60 : 1)));
   const needs = chosenFormatNeeds(spec);
+  const speaks = q.dialogue !== false;
   const required: Record<ReadinessStepKey, boolean> = {
     story: true,
     images: true,
     video: true,
-    dialogue: needs.dialogueOnScreen,
-    voices: needs.speech,
-    music: true,
+    dialogue: needs.dialogueOnScreen && speaks,
+    voices: needs.speech && speaks,
+    music: q.music !== false,
     sfx: q.mode !== "short" || !spec,
-    lipsync: needs.dialogueOnScreen,
+    lipsync: needs.dialogueOnScreen && speaks,
     edit: true,
     render: true,
   };
+  /** Steps switched off for this production (rather than unneeded by the format). */
+  const switchedOff = (key: ReadinessStepKey) => (key === "music" && q.music === false) || ((key === "dialogue" || key === "voices" || key === "lipsync") && !speaks);
 
   const resolved = new Map<ReadinessStepKey, Resolved>();
   for (const def of MODEL_STEPS) resolved.set(def.key, await resolveStep(userId, def, tier));
@@ -203,7 +210,7 @@ export async function computeReadiness(userId: string, q: ReadinessQuery): Promi
         fixHref = PROVIDERS_HREF;
       }
     }
-    if (!required[def.key] && status !== "ready") why = `Not needed for this ${spec ? "format" : "mode"}. ${why}`;
+    if (!required[def.key] && status !== "ready") why = `${switchedOff(def.key) ? "Turned off for this production" : `Not needed for this ${spec ? "format" : "mode"}`}. ${why}`;
     out.push(step({ key: def.key, label: def.label, status, required: required[def.key], model, why, fixHref, requiredKeys }));
   }
 
@@ -227,7 +234,7 @@ export async function computeReadiness(userId: string, q: ReadinessQuery): Promi
   credits += price("video", { durationSec: Math.min(12, Math.max(2, shotSec)) }) * shots;
   credits += price("images", { numOutputs: 1 }) * (shots + 6);
   if (required.voices) credits += price("voices", { text: "x".repeat(90) }) * shots;
-  credits += price("music", { durationSec: 30 }) * Math.max(1, Math.round(minutes * 2));
+  if (required.music) credits += price("music", { durationSec: 30 }) * Math.max(1, Math.round(minutes * 2));
   if (required.sfx) credits += price("sfx", { durationSec: Math.ceil(shotSec) }) * shots;
   if (required.lipsync) credits += price("lipsync", { durationSec: Math.ceil(shotSec) }) * Math.ceil(shots * 0.25);
   credits = Math.round(credits * 1.25); // QA retries and re-edits
@@ -238,7 +245,7 @@ export async function computeReadiness(userId: string, q: ReadinessQuery): Promi
   for (const s of out) summary[s.status]++;
   return {
     mode: q.mode,
-    minutes: Math.round(minutes * 10) / 10,
+    minutes: Math.round(minutes * 100) / 100,
     formatId: q.formatId ?? null,
     steps: out,
     estimate: { credits, usdApprox: Math.round(credits) / 100, minutes: Math.round(wallMin * 10) / 10 },

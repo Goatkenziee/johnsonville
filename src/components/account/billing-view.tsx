@@ -46,7 +46,7 @@ export function BillingView() {
         ) : (
           <div className="min-w-0">
             <p className="text-[13px] text-muted">
-              {plan.name} plan{data.wallet.planRenewsAt ? ` · renews ${new Date(data.wallet.planRenewsAt).toLocaleDateString()}` : ""}
+              {plan.name} plan{data.wallet.planRenewsAt ? `, renews ${new Date(data.wallet.planRenewsAt).toLocaleDateString()}` : ""}
             </p>
             <p className="t-data mt-1 text-[40px] font-bold leading-none">{formatCredits(data.wallet.balance)}<span className="ml-2 text-[15px] font-medium text-muted">credits</span></p>
             <div className="mt-4 h-1.5 max-w-md overflow-hidden rounded-full bg-surface-2" role="meter" aria-label="Credits left against your monthly allowance" aria-valuemin={0} aria-valuemax={allowance} aria-valuenow={Math.min(data.wallet.balance, allowance)}>

@@ -235,8 +235,9 @@ function Media({
   className?: string;
 }) {
   if (!m?.poster) return <div className={cn("bg-surface", className)} />;
-  // eslint-disable-next-line @next/next/no-img-element
   return (
+    // Posters are pre-sized stills from the showcase manifest; next/image adds nothing here.
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={m.poster}
       alt=""

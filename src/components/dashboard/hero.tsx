@@ -197,7 +197,7 @@ function EmptyHero() {
       <h2 className="t-title max-w-[22ch] text-[28px] leading-[1.05] md:text-[38px]">Nothing is running. Start your next film.</h2>
       <p className="mt-2 max-w-[60ch] text-[14px] text-muted">Describe it in a line. The Director writes it, casts it, generates every shot and edits the episode.</p>
       <form onSubmit={go} className="mt-5 flex max-w-2xl flex-col gap-2 sm:flex-row">
-        <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="A lighthouse keeper finds a door in the sea" aria-label="Describe your film" className="h-11 flex-1 text-[14px]" />
+        <Input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="A lighthouse keeper finds a door in the sea" aria-label="Describe your film" className="h-11 text-[14px] sm:flex-1" />
         <Button type="submit" variant="primary" size="lg">
           Start a production
         </Button>

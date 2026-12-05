@@ -25,6 +25,9 @@ let schema: typeof import("@/server/db/schema");
 let credits: typeof import("@/server/credits");
 let worker: WorkerHandle;
 let png: Buffer;
+/** Platform price of one nano-banana-pro image, read from the catalog (includes the margin). */
+let IMG = 0;
+let IMG2 = 0;
 
 const USER = "usr_wp1gen";
 const OTHER = "usr_wp1other";
@@ -50,6 +53,10 @@ beforeAll(async () => {
   db = (await import("@/server/db")).db;
   schema = await import("@/server/db/schema");
   credits = await import("@/server/credits");
+  const models = await import("@/lib/models");
+  const nb = models.getModel("nano-banana-pro")!;
+  IMG = models.estimateCredits(nb, "text-to-image", { prompt: "a blue square" });
+  IMG2 = models.estimateCredits(nb, "text-to-image", { prompt: "a blue square", numOutputs: 2 });
   const sharp = (await import("sharp")).default;
   png = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#3366cc" } }).png().toBuffer();
 
@@ -125,7 +132,7 @@ describe("mock route (offline)", () => {
     const row = await gen.createGeneration(USER, {
       kind: "text-to-video",
       modelId: "kling-4",
-      params: { prompt: "A lighthouse keeper climbs the stairs at night", durationSec: 3, resolution: "720p", aspectRatio: "16:9" },
+      params: { prompt: "A lighthouse keeper climbs the stairs at night", durationSec: 6, resolution: "720p", aspectRatio: "16:9" },
       inputs: [],
     });
     expect(row.status).toBe("queued");
@@ -144,7 +151,7 @@ describe("mock route (offline)", () => {
     expect(dto?.outputs[0]?.kind).toBe("video");
     expect(dto?.outputs[0]?.durationMs).toBeGreaterThan(2900);
     expect(dto?.outputs[0]?.url).toContain("/api/files/");
-    // Durations snap to the model's supported values (kling-4 allows 5/10/... s).
+    // Durations snap to the nearest supported value (kling-4 allows 3/5/8/... s, so 6 -> 5).
     expect(dto?.params.durationSec).toBe(5);
 
     const statuses = events.map((e) => e.status);
@@ -193,28 +200,28 @@ describe("platform route billing", () => {
     const row = await gen.createGeneration(USER, { kind: "text-to-image", modelId: "nano-banana-pro", params: { prompt: "a blue square" }, inputs: [] });
     expect(row.provider).toBe("replicate");
     expect(row.billing).toBe("platform");
-    expect(row.costCredits).toBe(15);
-    expect(await credits.getBalance(USER)).toBe(before - 15);
+    expect(row.costCredits).toBe(IMG);
+    expect(await credits.getBalance(USER)).toBe(before - IMG);
     const done = await waitFor(row.id);
     expect(done.status).toBe("succeeded");
     const dto = await gen.getGenerationDTO(row.id, USER);
     expect(dto?.outputs[0]).toMatchObject({ kind: "image", mime: "image/png", width: 64, height: 48 });
     expect(dto?.outputs[0]?.thumbnailUrl).toBeTruthy(); // images are processed inline
-    expect(await credits.getBalance(USER)).toBe(before - 15);
+    expect(await credits.getBalance(USER)).toBe(before - IMG);
   });
 
   it("refunds when the provider fails permanently and no failover route exists", async () => {
     fakeBEnabled = false;
     const before = await credits.getBalance(USER);
     const row = await gen.createGeneration(USER, { kind: "text-to-image", modelId: "nano-banana-pro", params: { prompt: "[fail] forbidden" }, inputs: [] });
-    expect(await credits.getBalance(USER)).toBe(before - 15);
+    expect(await credits.getBalance(USER)).toBe(before - IMG);
     const done = await waitFor(row.id);
     expect(done.status).toBe("failed");
     expect(done.error).toContain("content policy violation");
     expect(await credits.getBalance(USER)).toBe(before);
     const txs = await db.select().from(schema.creditTransactions);
     const forGen = txs.filter((t) => t.refId === row.id);
-    expect(forGen.map((t) => t.delta).sort((a, b) => a - b)).toEqual([-15, 15]);
+    expect(forGen.map((t) => t.delta).sort((a, b) => a - b)).toEqual([-IMG, IMG]);
     expect(forGen.find((t) => t.delta > 0)?.reason).toBe("refund");
   });
 
@@ -251,7 +258,7 @@ describe("platform route billing", () => {
     expect(done.status).toBe("succeeded");
     expect(done.provider).toBe("luma");
     expect(calls.bSubmit).toBe(b + 1);
-    expect(await credits.getBalance(USER)).toBe(before - 15);
+    expect(await credits.getBalance(USER)).toBe(before - IMG);
   });
 
   it("retries retryable submit errors through the job's attempts", async () => {
@@ -267,7 +274,7 @@ describe("platform route billing", () => {
     const [a, b] = await Promise.all([gen.createGeneration(USER, input), gen.createGeneration(USER, input)]);
     expect(a.id).toBe(b.id);
     await waitFor(a.id);
-    expect(await credits.getBalance(USER)).toBe(before - 15);
+    expect(await credits.getBalance(USER)).toBe(before - IMG);
   });
 
   it("rejects with InsufficientCreditsError when the wallet is too small", async () => {
@@ -301,7 +308,7 @@ describe("platform route billing", () => {
 
 describe("queries", () => {
   it("estimate reflects billing, statuses snapshot, pagination and public feed", async () => {
-    expect(await gen.estimateGenerationCost(USER, { kind: "text-to-image", modelId: "nano-banana-pro", params: { numOutputs: 2 } })).toEqual({ credits: 30, billing: "platform", provider: "replicate" });
+    expect(await gen.estimateGenerationCost(USER, { kind: "text-to-image", modelId: "nano-banana-pro", params: { numOutputs: 2 } })).toEqual({ credits: IMG2, billing: "platform", provider: "replicate" });
     expect(await gen.estimateGenerationCost(USER, { kind: "text-to-video", modelId: "kling-4", params: {} })).toMatchObject({ credits: 0, billing: "mock", provider: "mock" });
 
     const all = await gen.listGenerations(USER, { limit: 100 });
