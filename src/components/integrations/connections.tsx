@@ -170,8 +170,10 @@ function ServerRow({ c, actions }: { c: McpConnectionDTO; actions: ReturnType<ty
             <h3 className="truncate text-[15px] font-semibold">{c.name}</h3>
             <HealthTag health={healthOf(c)} label={c.status === "pending" ? "Pending" : undefined} />
           </div>
-          <p className="truncate text-[12.5px] text-subtle">
-            {c.url} · {c.authType === "none" ? "No auth" : c.authType === "bearer" ? "Bearer token" : "OAuth"} · <span className="t-data">{c.toolCount}</span> tools
+          <p className="truncate text-[12.5px] text-subtle">{c.url}</p>
+          <p className="text-[12.5px] text-subtle">
+            {c.authType === "none" ? "No sign-in" : c.authType === "bearer" ? "Bearer token" : "OAuth"}, <span className="t-data">{c.toolCount}</span>{" "}
+            {c.toolCount === 1 ? "tool" : "tools"}
           </p>
           {c.status === "error" && c.statusMessage ? <p className="mt-1 text-[12.5px] text-warning">{c.statusMessage}</p> : null}
         </div>

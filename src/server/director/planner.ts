@@ -57,7 +57,9 @@ function llmModel(prod: Pick<ProductionRow, "settings">): string | undefined {
 export async function planBible(prod: Prod, ctx: { linked: LinkedCast[]; images: ImagePart[]; signal?: AbortSignal }): Promise<StoryBible> {
   const formatSpec = await productionFormat(prod);
   if (!llmAvailable()) {
-    const mock = mockBible({ prompt: prod.prompt, title: prod.title, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes, formatSpec });
+    // The default title means "none given": let the planner name the film.
+    const userTitle = prod.title && prod.title !== "Untitled production" ? prod.title : null;
+    const mock = mockBible({ prompt: prod.prompt, title: userTitle, format: prod.format, mode: prod.mode, style: prod.style, language: prod.settings.language, linked: ctx.linked, maxEpisodes: prod.maxEpisodes, formatSpec });
     return normalizeBible(prod.settings.styleId ? applyStyleToBible(mock, prod.settings.styleId) : mock);
   }
   const lines = [

@@ -71,9 +71,9 @@ service mounted at `/data`, and set `WORKER_MODE=embedded`, `STORAGE_DRIVER=loca
 ## Render
 
 1. Dashboard → **New → Blueprint** → pick this repo. `render.yaml` creates:
-   - `everreel` web service (Docker, `standard` plan, 25 GB disk at `/data`, embedded worker,
+   - `cutprint` web service (Docker, `standard` plan, 25 GB disk at `/data`, embedded worker,
      health check `/api/health`, generated `BETTER_AUTH_SECRET` and `ENCRYPTION_KEY`);
-   - `everreel-db` Postgres (`basic-256mb`), wired to `DATABASE_URL`.
+   - `cutprint-db` Postgres (`basic-256mb`), wired to `DATABASE_URL`.
 2. Fill in the keys you have when prompted (`ANTHROPIC_API_KEY`, `FAL_KEY`, …; all optional).
 3. For long episodes or 1080p+ renders switch the plan to `pro` (2 CPU / 4 GB).
 

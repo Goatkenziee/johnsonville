@@ -51,6 +51,68 @@ function keyPhrase(prompt: string, words = 5): string {
   return tokens.slice(0, words).join(" ") || "Untitled";
 }
 
+/** "Make a short film about a robot who paints" -> "a robot who paints". */
+const REQUEST =
+  /^\s*(?:please\s+)?(?:make|create|write|generate|produce|shoot|direct|tell)\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+)?(?:(?:short|feature|animated|anime|silent|music|little|quick)\s+)*(?:film|movie|video|story|series|short|episode|documentary|trailer|ad|tale|clip)s?\s+(?:about|of|where|in which|on|following|set in)\s+/i;
+
+function storySentence(prompt: string): string {
+  return prompt.replace(REQUEST, "").split(/(?<=[.!?])\s|\n/)[0]!.trim();
+}
+
+const ARTICLES = new Set(["a", "an", "the", "her", "his", "their", "its", "my", "our"]);
+const PLACE_WORDS = new Set(["in", "on", "at", "of", "under", "beneath", "below", "above", "over", "beyond", "behind", "inside", "from", "into", "through", "across", "near", "between"]);
+const SMALL_WORDS = new Set(["a", "an", "the", "of", "in", "on", "at", "to", "for", "and", "or", "but", "with", "by", "from", "into", "as", "who"]);
+
+function headlineCase(words: string[]): string {
+  return words
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
+      return /[A-Z]/.test(w.slice(1)) ? w[0]!.toUpperCase() + w.slice(1) : w[0]!.toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+/**
+ * A short title from the prompt without an LLM: the last noun phrase of the first clause
+ * ("A night bus driver keeps picking up the same passenger" -> "The Same Passenger",
+ * "A lighthouse keeper finds a door in the sea" -> "A Door in the Sea"), or the clause itself
+ * when it is short.
+ */
+export function storyTitle(prompt: string): string {
+  const clause = storySentence(prompt).split(/[,;:!?.]|\s[-–—]\s/)[0] ?? "";
+  const words = clause.replace(/[^\p{L}\p{N}\s'-]/gu, " ").split(/\s+/).filter(Boolean);
+  let start = -1;
+  for (let i = words.length - 1; i > 0; i--) {
+    if (ARTICLES.has(words[i]!.toLowerCase())) {
+      start = i;
+      break;
+    }
+  }
+  // "a door in the sea": keep the thing the place belongs to.
+  if (start >= 2 && PLACE_WORDS.has(words[start - 1]!.toLowerCase())) {
+    for (let j = start - 2; j > 0; j--) {
+      if (ARTICLES.has(words[j]!.toLowerCase())) {
+        start = j;
+        break;
+      }
+    }
+  }
+  const phrase = start > 0 ? words.slice(start) : [];
+  if (phrase.length >= 2 && phrase.length <= 6) return headlineCase(phrase);
+  if (words.length >= 1 && words.length <= 6) return headlineCase(words);
+  return titleCase(keyPhrase(prompt));
+}
+
+/** The prompt as one plain sentence, used as the offline logline. */
+export function storyLogline(prompt: string): string {
+  let s = storySentence(prompt).replace(/\s+/g, " ");
+  if (s.length > 220) s = `${s.slice(0, 220).replace(/\s+\S*$/, "")}…`;
+  if (!s) return "An original story.";
+  s = s[0]!.toUpperCase() + s.slice(1);
+  return /[.!?…]$/.test(s) ? s : `${s}.`;
+}
+
 const NAMES_F = ["Mira", "Ada", "Noor", "Elena", "June", "Sana", "Ines", "Kaia"];
 const NAMES_M = ["Theo", "Kenji", "Omar", "Felix", "Rafe", "Dario", "Ivo", "Lucas"];
 const HAIR = ["short black hair with a sharp fringe", "shoulder-length copper hair", "close-cropped silver hair", "long dark braids", "messy sandy-blond curls", "a sleek chestnut bob"];
@@ -97,8 +159,8 @@ export function mockBible(input: {
   formatSpec?: FormatSpec | null;
 }): StoryBible {
   const seed = hash(input.prompt);
-  const phrase = keyPhrase(input.prompt);
-  const title = input.title?.trim() || titleCase(phrase).slice(0, 80);
+  const title = input.title?.trim() || storyTitle(input.prompt).slice(0, 80);
+  const logline = storyLogline(input.prompt);
   const used = new Set<string>();
   const characters: StoryBible["characters"] = input.linked.slice(0, 4).map((c, i) => {
     let key = slug(c.name);
@@ -135,7 +197,7 @@ export function mockBible(input: {
   const locations: StoryBible["locations"] = [
     {
       key: "main",
-      name: `${titleCase(keyPhrase(input.prompt, 3))} — the heart of it`,
+      name: "Main location",
       description: `The central setting of "${input.prompt.slice(0, 160)}": layered depth, practical lamps, textured walls and floor, lived-in set dressing`,
       timeOfDay: "golden hour",
     },
@@ -161,7 +223,7 @@ export function mockBible(input: {
   }
   return {
     title,
-    logline: `${characters[0]!.name} is pulled into ${phrase.toLowerCase()} and must decide what it is worth.`,
+    logline,
     genre: fmt?.genre ?? (input.format === "documentary" ? "documentary" : "drama"),
     tone: fmt?.narration.enabled ? fmt.narration.tone : "hopeful, intimate, with moments of wonder",
     themes: ["belonging", "courage", "change"],
@@ -182,7 +244,7 @@ export function mockBible(input: {
       ? { style: fmt.music.style, instrumentation: fmt.music.style, mood: `${fmt.music.intensity} intensity, ${fmt.genre}`, tempoBpm: fmt.music.intensity === "high" ? 120 : fmt.music.intensity === "medium" ? 96 : 76 }
       : { style: "modern cinematic", instrumentation: "felt piano, warm strings, soft synth pads", mood: "wistful building to hopeful", tempoBpm: 84 },
     seriesArc: {
-      premise: fmt ? `${title}: ${fmt.loglinePattern}` : `${title}: each chapter brings ${characters[0]!.name} closer to the truth behind ${phrase.toLowerCase()}.`,
+      premise: fmt ? `${title}: ${fmt.loglinePattern}` : `${logline} Each chapter brings ${characters[0]!.name} closer to the truth.`,
       endless,
       plannedEpisodes: input.mode === "one_shot" ? 1 : (input.maxEpisodes ?? (endless ? undefined : 3)),
     },

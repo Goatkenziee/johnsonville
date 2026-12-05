@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Check, CircleDashed, KeyRound, RefreshCw } from "lucide-react";
 import { Button, Skeleton } from "@/components/ui";
 import { api, qk } from "@/lib/api/client";
@@ -40,19 +40,30 @@ export function ReadinessPanel({
   formatId?: string | null;
   qualityTier?: "draft" | "standard" | "premium";
   className?: string;
-  /** Lets the parent show the estimate / a hint on its primary button. */
-  onData?: (d: ReadinessDTO | null) => void;
+  /**
+   * Lets the parent show the estimate / a hint on its primary button. `pending` is true until the
+   * first answer (or error) arrives; after that, changing the inputs keeps the last answer until
+   * the new one is in, so numbers update in place instead of blinking.
+   */
+  onData?: (d: ReadinessDTO | null, pending: boolean) => void;
 }) {
   const params = React.useMemo(
     () => ({ mode, minutes: Math.max(0.2, Math.round(minutes * 10) / 10), ...(formatId ? { formatId } : {}), ...(qualityTier ? { qualityTier } : {}) }),
     [mode, minutes, formatId, qualityTier],
   );
-  const q = useQuery({ queryKey: qk.readiness(params), queryFn: () => api.readiness(params), staleTime: 20_000, retry: false });
+  const q = useQuery({
+    queryKey: qk.readiness(params),
+    queryFn: () => api.readiness(params),
+    staleTime: 20_000,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
   const data = q.data;
+  const pending = q.isPending;
 
   React.useEffect(() => {
-    onData?.(data ?? null);
-  }, [data, onData]);
+    onData?.(data ?? null, pending);
+  }, [data, pending, onData]);
 
   return (
     <section className={cn("rounded-[6px] border border-border bg-surface", className)} aria-label="Production readiness">

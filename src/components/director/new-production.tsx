@@ -104,7 +104,8 @@ export function NewProduction() {
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   /** Server-side estimate from the readiness panel (the models that will actually run each step). */
-  const [readiness, setReadiness] = React.useState<ReadinessDTO | null>(null);
+  const [readiness, setReadiness] = React.useState<{ data: ReadinessDTO | null; pending: boolean }>({ data: null, pending: true });
+  const onReadiness = React.useCallback((data: ReadinessDTO | null, pending: boolean) => setReadiness({ data, pending }), []);
 
   const characters = useQuery({ queryKey: qk.characters, queryFn: api.characters, retry: false });
   const videoModels = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000 });
@@ -138,13 +139,15 @@ export function NewProduction() {
     const episodes = mode === "one_shot" ? 1 : mode === "series" ? Math.max(1, Number(maxEpisodes) || 1) : null;
     // Unless a specific video model was picked, use the server's estimate: it prices the model
     // that will actually run every step (the list under "What will run this"), so both numbers match.
-    const fromServer = !chosen && readiness ? readiness.estimate.credits : null;
+    const fromServer = !chosen && readiness.data ? readiness.data.estimate.credits : null;
+    // Until the server answers, show "Calculating…" instead of a rough figure that then jumps.
+    const waiting = !chosen && fromServer === null && readiness.pending;
     const perEpisode = fromServer ?? Math.round(video + overhead);
-    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null };
+    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null, waiting };
   }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes, readiness]);
 
   const budgetNum = budget.trim() ? Math.max(0, Math.floor(Number(budget))) : null;
-  const tooLow = budgetNum !== null && estimate && budgetNum > 0 && budgetNum < estimate.perEpisode;
+  const tooLow = budgetNum !== null && estimate && !estimate.waiting && budgetNum > 0 && budgetNum < estimate.perEpisode;
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -414,7 +417,7 @@ export function NewProduction() {
           <div className="space-y-5 rounded-[6px] border border-border bg-surface p-5">
             <div>
               <p className="text-xs font-medium text-muted">Estimated cost</p>
-              {estimate ? (
+              {estimate && !estimate.waiting ? (
                 <>
                   <p className="t-data mt-1 text-[32px] font-semibold leading-none text-accent">
                     {formatCredits(estimate.total ?? estimate.perEpisode)}
@@ -428,7 +431,9 @@ export function NewProduction() {
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-sm text-muted">{videoModels.isPending ? "Calculating..." : "No video model is available right now."}</p>
+                <p className="mt-1 text-sm text-muted" aria-live="polite">
+                  {videoModels.isPending || estimate?.waiting ? "Calculating…" : "No video model is available right now."}
+                </p>
               )}
             </div>
             <Field label="Budget cap (credits)" htmlFor="budget" hint="The Director stops when it reaches this. Leave empty for no cap.">
@@ -448,7 +453,7 @@ export function NewProduction() {
               Planning costs nothing. <span className="whitespace-nowrap">Ctrl+Enter</span> to submit.
             </p>
           </div>
-          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} onData={setReadiness} />
+          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} onData={onReadiness} />
         </aside>
       </div>
     </form>

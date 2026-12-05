@@ -63,7 +63,9 @@ export function ApiKeysPanel({ onCreated }: { onCreated?: (key: string) => void 
                 <p className="truncate text-[14px] font-semibold">{k.name}</p>
                 <p className="t-data text-[12.5px] text-subtle">{k.prefix}…</p>
               </div>
-              <p className="text-xs text-subtle">{k.lastUsedAt ? `Used ${relativeTime(k.lastUsedAt)}` : "Never used"} · Created {relativeTime(k.createdAt)}</p>
+              <p className="text-xs text-subtle">
+                {k.lastUsedAt ? `Used ${relativeTime(k.lastUsedAt)}` : "Never used"}, created {relativeTime(k.createdAt)}
+              </p>
               <Button size="xs" variant="ghost" onClick={() => revoke.mutate(k.id)} disabled={revoke.isPending && revoke.variables === k.id} aria-label={`Revoke ${k.name}`}>
                 Revoke
               </Button>
