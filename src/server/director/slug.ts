@@ -15,10 +15,11 @@ export function makeSlug(title: string): string {
 const PLACEHOLDER_SLUG = "untitled-production-";
 
 /**
- * A public production created without a title gets the slug "untitled-production-…". Once it
- * has a real name (from the story bible, an edit at approval or a rename), its share link should
- * carry that name. Returns the new slug, or null to keep the current one; slugs made from a
- * real title are never changed, so links people already shared keep working.
+ * A public production created without a title gets the slug "untitled-production-…". When the
+ * story bible names it (or the user edits the title at bible approval), both before any episode
+ * exists, its share link should carry that name. Returns the new slug, or null to keep the
+ * current one. Slugs made from a real title are never changed, and later renames keep the slug,
+ * so links people already shared keep working.
  */
 export function slugForRename(currentSlug: string | null | undefined, newTitle: string): string | null {
   if (!currentSlug?.startsWith(PLACEHOLDER_SLUG)) return null;

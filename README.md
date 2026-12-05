@@ -69,10 +69,16 @@ pnpm db:generate
 
 ## Deploy
 
-Railway is recommended (usage-based CPU for bursty renders, built-in S3-compatible buckets so
-web and workers share media). Render works too via the `render.yaml` Blueprint, and
-`docker compose up --build` runs the full stack anywhere. Step-by-step guides:
-[docs/DEPLOY.md](docs/DEPLOY.md).
+Quickest start: one click creates the web service, the Postgres database and a media disk from
+`render.yaml`. Connect your GitHub account to Render when it asks, put your email in
+`ADMIN_EMAILS`, and add any API keys you have (all optional; without them every model runs as an
+offline preview).
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Goatkenziee/johnsonville)
+
+Railway is the better fit once you have real traffic (usage-based CPU for bursty renders,
+built-in S3-compatible buckets so web and workers share media), and `docker compose up --build`
+runs the full stack on any server. Step-by-step guides: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Connect Claude (MCP)
 

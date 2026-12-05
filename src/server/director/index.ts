@@ -209,8 +209,6 @@ export async function updateProductionDetails(id: string, userId: string, patch:
     const t = patch.title.trim();
     if (!t) throw badRequest("Title cannot be empty");
     next.title = t.slice(0, 200);
-    const slug = slugForRename(prod.publicSlug, next.title);
-    if (slug) next.publicSlug = slug;
   }
   if (patch.isPublic !== undefined) {
     next.isPublic = patch.isPublic;
