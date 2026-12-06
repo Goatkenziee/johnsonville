@@ -60,6 +60,20 @@ export function ChannelPlayer({
   const [atEdge, setAtEdge] = React.useState(true);
   const [full, setFull] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // While playing, the title bar and controls fade out after a moment without input, so they
+  // never sit on the picture (or on text burned into it) longer than needed.
+  const [idle, setIdle] = React.useState(false);
+  const idleTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerType = React.useRef("mouse");
+  const tapWoke = React.useRef(false);
+  const wake = React.useCallback(() => {
+    setIdle(false);
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setIdle(true), 2500);
+  }, []);
+  React.useEffect(() => () => {
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+  }, []);
 
   const source: Source = playlistUrl && !hlsFailed ? { kind: "hls", url: playlistUrl } : fallbackSrc ? { kind: "mp4", url: fallbackSrc } : null;
   const isLive = source?.kind === "hls" && live;
@@ -181,6 +195,7 @@ export function ChannelPlayer({
   };
 
   const onKey = (e: React.KeyboardEvent) => {
+    wake();
     if (e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "k") {
       e.preventDefault();
@@ -193,6 +208,12 @@ export function ChannelPlayer({
 
   const playedPct = duration ? (time / duration) * 100 : 0;
   const aheadPct = duration ? (Math.min(bufferedEnd, duration) / duration) * 100 : 0;
+  const chromeHidden = playing && idle && !error;
+  // Keyboard focus inside the player always shows the chrome.
+  const chrome = cn(
+    "transition-opacity duration-200 ease-[var(--ease-standard)] group-has-[:focus-visible]/player:opacity-100",
+    chromeHidden && "opacity-0",
+  );
 
   return (
     <div
@@ -201,9 +222,23 @@ export function ChannelPlayer({
       role="region"
       aria-label={isLive ? "Live channel player" : "Player"}
       onKeyDown={onKey}
+      onFocus={wake}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") wake();
+      }}
+      onPointerDown={(e) => {
+        pointerType.current = e.pointerType;
+        // On touch, the first tap on hidden controls only shows them.
+        tapWoke.current = e.pointerType !== "mouse" && chromeHidden;
+        wake();
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") setIdle(true);
+      }}
       className={cn(
         "group/player relative w-full overflow-hidden bg-black text-fg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         full && "flex items-center justify-center",
+        chromeHidden && "cursor-none",
         className,
       )}
       style={full ? undefined : { aspectRatio: aspect, maxHeight }}
@@ -214,8 +249,14 @@ export function ChannelPlayer({
           poster={poster ?? undefined}
           muted={muted}
           playsInline
-          onClick={toggle}
-          onPlay={() => setPlaying(true)}
+          onClick={() => {
+            if (tapWoke.current) tapWoke.current = false;
+            else toggle();
+          }}
+          onPlay={() => {
+            setPlaying(true);
+            wake();
+          }}
           onPause={() => setPlaying(false)}
           onTimeUpdate={onTime}
           onProgress={onTime}
@@ -241,7 +282,12 @@ export function ChannelPlayer({
       ) : null}
 
       {/* top overlays */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[8] flex items-start justify-between gap-3 bg-gradient-to-b from-black/60 to-transparent px-3.5 pb-6 pt-2.5 text-xs font-semibold">
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 z-[8] flex items-start justify-between gap-3 bg-gradient-to-b from-black/95 via-black/70 to-transparent px-3.5 pb-8 pt-2.5 text-xs font-semibold",
+          chrome,
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           {isLive ? (
             <span className="inline-flex flex-none items-center gap-2">
@@ -253,12 +299,20 @@ export function ChannelPlayer({
           ) : null}
           {label ? <span className="truncate font-medium text-muted">{label}</span> : null}
         </div>
-        {topRight ? <div className="pointer-events-auto flex flex-none items-center gap-2 font-medium text-muted">{topRight}</div> : null}
+        {topRight ? (
+          <div className={cn("flex flex-none items-center gap-2 font-medium text-muted", !chromeHidden && "pointer-events-auto")}>{topRight}</div>
+        ) : null}
       </div>
 
       {/* bottom controls */}
       {source && !error ? (
-        <div className="absolute inset-x-0 bottom-0 z-[8] bg-gradient-to-t from-black/80 to-transparent px-3.5 pb-1.5 pt-8">
+        <div
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-[8] bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3.5 pb-1.5 pt-10",
+            chrome,
+            chromeHidden && "pointer-events-none",
+          )}
+        >
           <div
             className="relative h-[3px] cursor-pointer bg-fg/20"
             role="slider"

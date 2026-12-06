@@ -188,8 +188,17 @@ const SIZE_WORDS: Record<ShotSpec["shotSize"], string> = {
   aerial: "aerial shot",
 };
 
+const ANGLE_WORDS: Record<NonNullable<ShotSpec["angle"]>, string> = {
+  eye_level: "eye-level angle",
+  low: "low angle",
+  high: "high angle",
+  dutch: "Dutch angle",
+  overhead: "overhead angle",
+  worms_eye: "worm's-eye view",
+};
+
 export function framingLine(spec: ShotSpec): string {
-  return [SIZE_WORDS[spec.shotSize], spec.angle ? `${spec.angle.replace(/_/g, " ")} angle` : null, spec.lens].filter(Boolean).join(", ");
+  return [SIZE_WORDS[spec.shotSize], spec.angle ? ANGLE_WORDS[spec.angle] : null, spec.lens].filter(Boolean).join(", ");
 }
 
 export function keyframePromptFor(bible: StoryBible, spec: ShotSpec, opts: { style?: string | null; revised?: string | null } = {}): string {
