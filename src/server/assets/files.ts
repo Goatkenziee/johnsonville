@@ -1,6 +1,7 @@
 import "server-only";
 /**
- * Serving stored blobs for signed URLs (`/api/files/<key>?exp&sig`, local storage).
+ * Serving stored blobs for signed URLs (`/api/files/<key>?exp&sig`): local storage, and S3
+ * when S3_SERVE_VIA_APP is set.
  * Verifies the HMAC + expiry, then streams with HTTP Range support (video seeking),
  * correct content type and cache headers.
  */

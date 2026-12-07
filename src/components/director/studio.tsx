@@ -225,14 +225,15 @@ function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: Epis
           </span>
         </Tooltip>
         <SharePopover state={state} onChanged={refresh} />
-        {isOwner ? (
+        {/* Pause and Stop only mean something while the production can still run. */}
+        {isOwner && !ended ? (
           <>
             {canResume ? (
               <Button variant="primary" size="sm" aria-label="Resume" onClick={() => resume.mutate()} loading={resume.isPending}>
                 <Play /> <span className="hidden sm:inline">Resume</span>
               </Button>
             ) : (
-              <Tooltip content={!canPause ? (ended ? "This production has ended" : "Nothing is being made right now") : "Pause after the shot in progress"}>
+              <Tooltip content={canPause ? "Pause after the shot in progress" : "Nothing is being made right now"}>
                 <span>
                   <Button variant="outline" size="sm" aria-label="Pause" onClick={() => pause.mutate()} loading={pause.isPending} disabled={!canPause}>
                     <Pause /> <span className="hidden sm:inline">Pause</span>
@@ -240,7 +241,7 @@ function StudioHeader({ state, shown }: { state: ProductionStateDTO; shown: Epis
                 </span>
               </Tooltip>
             )}
-            <Button variant="outline" size="sm" aria-label="Stop" className="border-danger/60 text-danger hover:bg-danger/10" disabled={ended} onClick={() => setStopOpen(true)}>
+            <Button variant="outline" size="sm" aria-label="Stop" className="border-danger/60 text-danger hover:bg-danger/10" onClick={() => setStopOpen(true)}>
               <Square /> <span className="hidden sm:inline">Stop</span>
             </Button>
           </>

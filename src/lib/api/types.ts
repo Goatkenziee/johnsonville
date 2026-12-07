@@ -73,6 +73,25 @@ export interface ProjectDTO {
   updatedAt: string;
 }
 
+/** A text-to-speech voice the caller can pick (GET /voices). */
+export interface VoiceDTO {
+  id: string;
+  name: string;
+  description: string;
+  gender: "male" | "female" | "neutral" | null;
+  age: "young" | "middle_aged" | "old" | null;
+  accent: string | null;
+  useCase: string | null;
+  /** Short sample clip from the voice provider, when it has one. */
+  previewUrl: string | null;
+}
+
+export interface VoicesDTO {
+  voices: VoiceDTO[];
+  /** "account" = voices from the caller's (or platform's) ElevenLabs account; "default" = the standard voice set. */
+  source: "account" | "default";
+}
+
 export interface CharacterDTO {
   id: string;
   name: string;

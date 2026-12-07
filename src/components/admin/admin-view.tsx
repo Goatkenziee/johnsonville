@@ -7,7 +7,7 @@ import { Field } from "@/components/create/fields";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Label, toast } from "@/components/ui";
 import { QueryState } from "@/components/tools/kit";
 import { Card, HealthTag, Monogram } from "@/components/integrations/parts";
-import { api, ApiError } from "@/lib/api/client";
+import { api, ApiError, qk } from "@/lib/api/client";
 import { cn, formatCredits, relativeTime } from "@/lib/utils";
 
 const JOB_DOT: Record<string, string> = { done: "bg-success", succeeded: "bg-success", running: "bg-accent", queued: "bg-subtle", waiting: "bg-grade", failed: "bg-danger", canceled: "bg-disabled" };
@@ -274,6 +274,7 @@ function PlatformKeyCard({ def, active }: { def: Awaited<ReturnType<typeof api.c
       setVals({});
       void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
       void qc.invalidateQueries({ queryKey: ["credentials"] });
+      void qc.invalidateQueries({ queryKey: qk.voices });
     },
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't save."),
   });

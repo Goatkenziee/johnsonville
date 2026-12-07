@@ -11,6 +11,7 @@ import { api, ApiError, qk } from "@/lib/api/client";
 import type { AssetDTO, CharacterDTO } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { PageFrame } from "./kit";
+import { VoicePicker } from "./voice-picker";
 
 function useCharacters() {
   return useQuery({ queryKey: qk.characters, queryFn: () => api.characters(), retry: false });
@@ -168,7 +169,7 @@ function CharacterCard({ c, sheetGen, onEdit, onDelete, onSheet, sheetBusy }: { 
           <p className="line-clamp-2 min-h-[2.6em] text-[13px] leading-snug text-muted">{c.description || "No description"}</p>
         </div>
         <p className="truncate text-xs text-subtle">
-          {c.voice ? `Voice: ${c.voice.name ?? c.voice.voiceId}` : "No voice"} · {c.references.length} photo{c.references.length === 1 ? "" : "s"}
+          {c.voice ? `Voice: ${c.voice.name ?? c.voice.voiceId}` : "No voice set"}, {c.references.length} photo{c.references.length === 1 ? "" : "s"}
         </p>
         {failed ? <p className="text-xs text-danger">The sheet failed. Not billed.</p> : null}
         <Button size="sm" variant={c.sheet ? "outline" : "secondary"} onClick={onSheet} disabled={sheetBusy || running || c.references.length === 0}>
@@ -209,8 +210,10 @@ function CharacterDialog({ character, onClose }: { character: CharacterDTO | nul
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = { name: name.trim(), description: description.trim(), referenceAssetIds: refs.map((r) => r.id), voice: voiceId.trim() ? { provider: "elevenlabs", voiceId: voiceId.trim(), ...(voiceName.trim() ? { name: voiceName.trim() } : {}) } : undefined };
-      return character ? api.updateCharacter(character.id, { ...body, voice: body.voice }) : api.createCharacter(body);
+      // null (not undefined, which JSON drops) clears a saved voice when "Let the Director choose" is picked.
+      const voice = voiceId.trim() ? { provider: "elevenlabs", voiceId: voiceId.trim(), ...(voiceName.trim() ? { name: voiceName.trim() } : {}) } : null;
+      const body = { name: name.trim(), description: description.trim(), referenceAssetIds: refs.map((r) => r.id), voice };
+      return character ? api.updateCharacter(character.id, body) : api.createCharacter(body);
     },
     onSuccess: () => {
       toast.success(character ? "Character saved" : "Character created");
@@ -271,14 +274,19 @@ function CharacterDialog({ character, onClose }: { character: CharacterDTO | nul
             </div>
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => e.target.files && void addFiles(e.target.files)} />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Voice id" htmlFor="ch-voice" hint="Optional">
-              <Input id="ch-voice" value={voiceId} onChange={(e) => setVoiceId(e.target.value)} placeholder="Voice id from your voice provider" />
-            </Field>
-            <Field label="Voice name" htmlFor="ch-vname" hint="Optional">
-              <Input id="ch-vname" value={voiceName} onChange={(e) => setVoiceName(e.target.value)} placeholder="Warm narrator" />
-            </Field>
-          </div>
+          <Field label="Voice" htmlFor="ch-voice" hint="Optional">
+            <VoicePicker
+              id="ch-voice"
+              value={voiceId}
+              defaultLabel="Let the Director choose"
+              onChange={(id, v) => {
+                setVoiceId(id);
+                setVoiceName(v?.name ?? "");
+              }}
+              aria-describedby="ch-voice-h"
+            />
+            <p id="ch-voice-h" className="mt-1.5 text-xs text-subtle">Used for every line this character speaks. Without one, the Director casts a voice from the description.</p>
+          </Field>
         </div>
         <DialogFooter className="items-center">
           {invalid ? <span className="mr-auto text-xs text-muted">{invalid}</span> : null}

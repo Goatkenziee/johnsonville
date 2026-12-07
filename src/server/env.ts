@@ -35,6 +35,9 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_PUBLIC_BASE_URL: z.string().optional(),
   S3_FORCE_PATH_STYLE: bool,
+  // Hand out this app's signed /api/files URLs instead of presigned bucket URLs, for a bucket
+  // browsers can't reach directly (MinIO inside Docker Compose). S3_PUBLIC_BASE_URL still wins.
+  S3_SERVE_VIA_APP: bool,
 
   // Auth
   BETTER_AUTH_SECRET: z.string().optional(),
@@ -131,7 +134,7 @@ export const env: Env = load();
 
 export const isProduction = env.NODE_ENV === "production";
 
-export const appName = env.NEXT_PUBLIC_APP_NAME ?? "Everreel";
+export const appName = env.NEXT_PUBLIC_APP_NAME ?? "Cutprint";
 
 export function adminEmails(): string[] {
   return env.ADMIN_EMAILS.split(",")

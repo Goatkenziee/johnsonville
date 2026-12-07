@@ -112,7 +112,7 @@ export function Seg<T extends string | number>({
               }
             }}
             className={cn(
-              "inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 border-r border-border-strong px-2 font-[560] text-muted transition-colors last:border-r-0 hover:bg-surface-2 hover:text-fg focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:text-disabled",
+              "inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-r border-border-strong px-2 font-[560] text-muted transition-colors last:border-r-0 hover:bg-surface-2 hover:text-fg focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:text-disabled",
               size === "sm" ? "h-[30px] text-[12.5px]" : "h-[34px] text-[13px]",
               on && "bg-[var(--daylight-soft)] text-grade shadow-[inset_0_0_0_1px_var(--daylight)] hover:bg-[var(--daylight-soft)] hover:text-grade",
             )}

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { AssetDTO, GenerationDTO, MeDTO, ModelSummaryDTO, Paginated } from "@/lib/api/types";
+import type { AssetDTO, GenerationDTO, MeDTO, ModelSummaryDTO, Paginated, VoicesDTO } from "@/lib/api/types";
 import type { WorkerHandle } from "@/server/jobs/worker";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "wp1-routes-"));
@@ -262,5 +262,22 @@ describe("REST API", () => {
     const page = (await (await call(GET, authed("/api/v1/credits/transactions?limit=5"))).json()) as Paginated<{ reason: string; delta: number }>;
     expect(page.items[0]).toMatchObject({ reason: "signup_bonus", delta: 500 });
     expect(page.nextCursor).toBeNull();
+  });
+});
+
+describe("GET /api/v1/voices", () => {
+  it("lists pickable voices (the standard set offline) and requires auth", async () => {
+    const { GET } = await import("@/app/api/v1/voices/route");
+    const res = await call(GET, authed("/api/v1/voices"));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as VoicesDTO;
+    expect(body.source).toBe("default");
+    expect(body.voices.length).toBeGreaterThan(10);
+    const rachel = body.voices.find((v) => v.name === "Rachel");
+    expect(rachel).toMatchObject({ id: "21m00Tcm4TlvDq8ikWAM", gender: "female", age: "young", accent: "american" });
+    expect(new Set(body.voices.map((v) => v.id)).size).toBe(body.voices.length);
+
+    const anon = await call(GET, new Request("http://localhost:3999/api/v1/voices"));
+    expect(anon.status).toBe(401);
   });
 });

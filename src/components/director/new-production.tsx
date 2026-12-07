@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronDown, Info, UserRound } from "lucide-react";
 import { api, ApiError, qk } from "@/lib/api/client";
-import type { ModelSummaryDTO } from "@/lib/api/types";
+import type { ModelSummaryDTO, ReadinessDTO } from "@/lib/api/types";
 import { PRODUCTION_FORMATS, type CreateProductionInput, type ProductionFormat, type ProductionMode, type QualityTier } from "@/lib/director/schema";
 import {
   Button,
@@ -103,6 +103,9 @@ export function NewProduction() {
   const [models, setModels] = React.useState<Partial<Record<ModelKey, string>>>({});
   const [showAdvanced, setShowAdvanced] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  /** Server-side estimate from the readiness panel (the models that will actually run each step). */
+  const [readiness, setReadiness] = React.useState<{ data: ReadinessDTO | null; pending: boolean; stale: boolean }>({ data: null, pending: true, stale: false });
+  const onReadiness = React.useCallback((data: ReadinessDTO | null, pending: boolean, stale: boolean) => setReadiness({ data, pending, stale }), []);
 
   const characters = useQuery({ queryKey: qk.characters, queryFn: api.characters, retry: false });
   const videoModels = useQuery({ queryKey: qk.models({ modality: "video" }), queryFn: () => api.models({ modality: "video" }), staleTime: 60_000 });
@@ -133,13 +136,20 @@ export function NewProduction() {
     const retries = tier === "premium" ? 1.5 : tier === "draft" ? 1 : 1.25;
     const video = secs * perSec * retries;
     const overhead = 20 + secs * 0.35 * (audio.music ? 1 : 0.6);
-    const perEpisode = Math.round(video + overhead);
     const episodes = mode === "one_shot" ? 1 : mode === "series" ? Math.max(1, Number(maxEpisodes) || 1) : null;
-    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name };
-  }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes]);
+    // Unless a specific video model was picked, use the server's estimate: it prices the model
+    // that will actually run every step (the list under "What will run this"), so both numbers match.
+    const fromServer = !chosen && readiness.data ? readiness.data.estimate.credits : null;
+    // Until the server answers, show "Calculating…" instead of a rough figure that then jumps.
+    const waiting = !chosen && fromServer === null && readiness.pending;
+    const perEpisode = fromServer ?? Math.round(video + overhead);
+    // The last answer stays up while a new one loads: shown dimmed, marked as updating.
+    const updating = fromServer !== null && readiness.stale;
+    return { perEpisode, total: episodes ? perEpisode * episodes : null, model: pick.name, fromServer: fromServer !== null, waiting, updating };
+  }, [videoModels.data, models.video, tier, length, audio.music, mode, maxEpisodes, readiness]);
 
   const budgetNum = budget.trim() ? Math.max(0, Math.floor(Number(budget))) : null;
-  const tooLow = budgetNum !== null && estimate && budgetNum > 0 && budgetNum < estimate.perEpisode;
+  const tooLow = budgetNum !== null && estimate && !estimate.waiting && budgetNum > 0 && budgetNum < estimate.perEpisode;
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
@@ -160,7 +170,9 @@ export function NewProduction() {
       maxEpisodes: mode === "series" ? Math.max(1, Number(maxEpisodes) || 1) : null,
       budgetCredits: budgetNum && budgetNum > 0 ? budgetNum : null,
       style: style.trim() || undefined,
-      autoApprove: !cp.approveBible && !cp.approveStoryboard && !cp.approveCut,
+      // The checkpoint switches below decide where the Director stops. autoApprove: false would
+      // make it stop at every checkpoint, ignoring them.
+      autoApprove: true,
       settings: {
         models: overrides,
         audio: { dialogue: audio.dialogue, music: audio.music, sfx: true, subtitles: audio.subtitles },
@@ -407,19 +419,24 @@ export function NewProduction() {
           <div className="space-y-5 rounded-[6px] border border-border bg-surface p-5">
             <div>
               <p className="text-xs font-medium text-muted">Estimated cost</p>
-              {estimate ? (
+              {estimate && !estimate.waiting ? (
                 <>
-                  <p className="t-data mt-1 text-[32px] font-semibold leading-none text-accent">
+                  <p className={cn("t-data mt-1 text-[32px] font-semibold leading-none text-accent transition-opacity", estimate.updating && "opacity-50")} aria-busy={estimate.updating}>
                     {formatCredits(estimate.total ?? estimate.perEpisode)}
                     <span className="ml-1.5 text-sm font-medium text-muted">credits{mode === "infinite" ? " per episode" : mode === "series" ? " in total" : ""}</span>
+                    {estimate.updating ? <span className="ml-2 text-xs font-medium text-muted" aria-live="polite">Updating…</span> : null}
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-subtle">
                     {mode === "series" ? `About ${formatCredits(estimate.perEpisode)} per episode. ` : ""}
-                    Rough estimate: {Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} of {estimate.model} video plus keyframes, voices, music and quality checks. The real cost is shown as the Director works.
+                    {estimate.fromServer
+                      ? `Estimate for ${Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} with the models listed under What will run this, including retakes. The real cost is shown as the Director works.`
+                      : `Rough estimate: ${Number(length) >= 60 ? `${Number(length) / 60} min` : `${length} s`} of ${estimate.model} video plus keyframes, voices, music and quality checks. The real cost is shown as the Director works.`}
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-sm text-muted">{videoModels.isPending ? "Calculating..." : "No video model is available right now."}</p>
+                <p className="mt-1 text-sm text-muted" aria-live="polite">
+                  {videoModels.isPending || estimate?.waiting ? "Calculating…" : "No video model is available right now."}
+                </p>
               )}
             </div>
             <Field label="Budget cap (credits)" htmlFor="budget" hint="The Director stops when it reaches this. Leave empty for no cap.">
@@ -439,7 +456,15 @@ export function NewProduction() {
               Planning costs nothing. <span className="whitespace-nowrap">Ctrl+Enter</span> to submit.
             </p>
           </div>
-          <ReadinessPanel className="mt-1" mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"} minutes={(Number(length) || 60) / 60} qualityTier={tier} />
+          <ReadinessPanel
+            className="mt-1"
+            mode={mode === "one_shot" ? (Number(length) <= 90 ? "short" : "film") : "series"}
+            minutes={(Number(length) || 60) / 60}
+            qualityTier={tier}
+            music={audio.music}
+            dialogue={audio.dialogue}
+            onData={onReadiness}
+          />
         </aside>
       </div>
     </form>
